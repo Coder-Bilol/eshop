@@ -7,28 +7,22 @@ lifecycle: planned
 
 ## Current MVP Boundary
 
-The current payment-success event is the committed native Medusa Admin
-`Mark as paid` operation, not a provider webhook. FT-010 may later subscribe to
-that committed lifecycle result; a future YooKassa event source is optional and
-must not be assumed by this feature.
+The current slice sends one separate payment-confirmation email to the order contact after native Medusa Admin records the verified incoming transfer. It includes the permanent owner-only `/orders/:id` link. Delivery requires a configured mail provider. A successful send and a committed payment are verified independently.
 
 ## Use Cases
 
-- System sends email when pending order is created.
-- System sends email when payment succeeds.
-- System sends email when payment fails.
-- System sends email when order status changes.
+- Payment confirmation uses the committed capture for the correct order. Repeated notifications must suppress duplicate emails.
+- Pending-order and general status-change messages remain planned. Payment-failure messages require a provider error in the deferred FT-009 profile.
 
 ## Acceptance Criteria
 
 - Covers REQ-027.
-- Emails are emitted for pending order, successful payment, payment error, and order status change.
-- Email provider/configuration remains selectable during design/tasking.
+- Verify the recipient, owner-only order link, one confirmation after committed payment, duplicate suppression and delivery failure handling. Mail failures preserve the payment state.
 
 ## Edge Cases & Failure Modes
 
 - Email provider is unavailable.
-- Duplicate payment webhook could trigger duplicate email without idempotency.
+- Repeated native capture events may arrive for the same order. Email idempotency is scoped to the order and confirmation template.
 - Order status changes repeatedly.
 
 ## Test Strategy Pointers

@@ -1,5 +1,7 @@
 # Eshop Deployment Handoff
 
+The active VPS changed on 2026-12-09. For its address, image revisions, Docker-based Caddy routing and Compose overrides see the [current deployment handoff](DEPLOYMENT_HANDOFF.md). The host-specific addresses, paths and DNS snapshot below describe the earlier VPS.
+
 ## Runtime Policy
 
 - Native local development and verification remain available without Docker.

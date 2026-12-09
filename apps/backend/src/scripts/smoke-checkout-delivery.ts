@@ -31,7 +31,7 @@ import { POST } from "../api/store/checkout/route";
 import { DELIVERY_OPTION_IDS } from "../checkout/delivery-options";
 import { PAYMENT_IDS } from "../checkout/validation";
 
-const LOCAL_TARIFFS_MINOR_RUB = [0, 50_000, 70_000] as const;
+const LOCAL_TARIFFS_RUB = [0, 500, 700] as const;
 
 type RouteResult = { statusCode: number; body: any };
 
@@ -150,7 +150,7 @@ export default async function smokeCheckoutDelivery({
         },
         prices: [
           {
-            amount: LOCAL_TARIFFS_MINOR_RUB[index],
+            amount: LOCAL_TARIFFS_RUB[index],
             currency_code: "rub",
           },
         ],
@@ -275,7 +275,7 @@ export default async function smokeCheckoutDelivery({
       );
       assert.equal(result.statusCode, 200);
       assert.equal(result.body.snapshot.delivery_method, deliveryMethod);
-      assert.equal(result.body.snapshot.tariff.amount, LOCAL_TARIFFS_MINOR_RUB[index]);
+      assert.equal(result.body.snapshot.tariff.amount, LOCAL_TARIFFS_RUB[index] * 100);
       assert.equal(result.body.payment_id, PAYMENT_IDS[0]);
       stableMethods.push(deliveryMethod);
     }
@@ -323,7 +323,7 @@ export default async function smokeCheckoutDelivery({
           assertions,
           stableDeliveryIds: [...DELIVERY_OPTION_IDS],
           paymentIds: [...PAYMENT_IDS],
-          configuredTariffsRub: LOCAL_TARIFFS_MINOR_RUB.map((amount) => amount / 100),
+          configuredTariffsRub: LOCAL_TARIFFS_RUB,
            unauthenticatedHttp: httpBoundary.unauthenticated,
            authenticatedHttp: httpBoundary.authenticated,
            realMedusaHttp: {

@@ -129,8 +129,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Catalog seed failed' }
 ```
 
 Seed требует существующий регион `Москва` / `rub`. Он создаёт demo-каталог,
-sales channel и publishable key; повторный запуск предназначен для этого
-локального набора данных. Не запускайте его против production БД.
+sales channel и publishable key для локального набора данных. Сумма 249000 копеек
+в fixture соответствует цене 2490 ₽ в Medusa.
+Перед обновлением ранее заполненного магазина сверьте базовые цены демо-SKU в Admin.
+Старый seed записывал 249000 в поле рублей. Если seed встречает такую цену у своего SKU,
+он останавливается до записи. Корректировку каталога и работу с существующими
+корзинами и заказами нужно согласовать отдельно.
 
 Скопируйте из вывода `publishable_api_key` и `sales_channel_id` в соответствующие
 `NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY` и `NEXT_PUBLIC_MEDUSA_SALES_CHANNEL_ID`

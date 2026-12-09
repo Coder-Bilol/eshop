@@ -1,6 +1,6 @@
 # Eshop 🏡
 
-Интернет-магазин на стеке NextJS + TS + Medusa с админкой и онлайн оплатой.
+Интернет-магазин на Next.js, TypeScript и Medusa с ручной оплатой по СБП.
 
 ## 🌿 Функции магазина
 
@@ -10,7 +10,7 @@
 - 🛒 Guest cart, который можно собрать до регистрации.
 - 🔐 Вход через Google OAuth или VK ID только тогда, когда он действительно нужен: перед оплатой.
 - 🚚 Простые delivery methods с фиксированными тарифами.
-- 💳 Оплата через ЮKassa: cards, СБП и SberPay.
+- 💳 Покупатель переводит точную сумму с доставкой по телефону магазина в приложении своего банка.
 - 📩 Email-уведомления о важных изменениях заказа.
 
 ## ✨ Killer Features
@@ -29,7 +29,7 @@
 
 ### ⏳ Честный `pending_payment`
 
-Order создается до оплаты в статусе `pending_payment`, а inventory резервируется на 72 часа. Покупатель получает время завершить payment или повторить попытку.
+Заказ создаётся в статусе `pending_payment`. Товар резервируется на 72 часа. До истечения резерва владелец может снова открыть `/orders/:id` и посмотреть сохранённые реквизиты. Если реквизиты недоступны, витрина предлагает уточнить их у магазина.
 
 ### 👀 Medusa Admin для оператора
 
@@ -45,8 +45,8 @@ Order создается до оплаты в статусе `pending_payment`, 
 6. Перед payment входит через Google OAuth или VK ID.
 7. Заполняет checkout: имя, email, телефон, город, адрес, comment и delivery method.
 8. Получает `pending_payment` order с резервом inventory.
-9. Оплачивает через ЮKassa.
-10. Получает email-уведомления, а магазин видит заказ в Medusa Admin.
+9. Переводит указанную сумму по СБП в приложении банка.
+10. Оператор проверяет поступление и выбирает `Mark as paid` в Medusa Admin. Покупатель видит «Оплачено» по ссылке на заказ и получает отдельное письмо при настроенной доставке почты.
 
 ## 🏗️ Технологический характер
 
@@ -55,7 +55,7 @@ Order создается до оплаты в статусе `pending_payment`, 
 - **Storefront**: Next.js + TypeScript
 - **Backend**: Medusa v2 + TypeScript
 - **Database**: PostgreSQL
-- **Payments**: ЮKassa, QR СБП
+- **Оплата** — ручной перевод по СБП. ЮKassa запланирована как отдельная альтернативная интеграция.
 - **Auth**: Google OAuth, VK ID
 - **Operations**: Medusa Admin
 - **Local runtime**: Windows 10 native Node.js/npm + local PostgreSQL
@@ -105,9 +105,9 @@ npm --workspace apps/storefront run test:e2e -- catalog product-detail
 
 ## 🔒 Что делает магазин надежным
 
-- Webhooks — source of truth для payment status.
-- Duplicate webhook events обрабатываются idempotently.
-- Return page не подтверждает payment сама.
+- Оператор задаёт телефон в Medusa Admin → Settings → Store → Metadata: ключ `manual_sbp_phone`, формат `+7` и десять цифр. При оформлении заказа backend сохраняет номер и сумму. Изменение настройки относится к новым заказам.
+- Страница статуса доступна владельцу после входа. Состояние оплаты меняется после ручной сверки поступления в Medusa Admin.
+- При возврате оператор отправляет деньги покупателю через банк и фиксирует сумму возврата в Admin.
 - Inventory резервируется для `pending_payment` order.
 - Unpaid order отменяется или истекает через 72 часа.
 - Customer data, cart, order, payment и inventory state защищены от потери.

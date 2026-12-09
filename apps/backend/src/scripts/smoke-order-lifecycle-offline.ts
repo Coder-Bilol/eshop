@@ -30,21 +30,20 @@ async function main() {
   assert.equal(requested.entity, "order");
   assert(requested.fields.includes("payment_collections.payments.captured_at"));
   assert(!requested.fields.includes("payment_collections.payments.status"));
-  const originalPhone = process.env.MANUAL_SBP_PHONE;
-  try {
-    delete process.env.MANUAL_SBP_PHONE;
-    assert.equal(snapshotManualTransfer(125_000, "rub"), null);
-    process.env.MANUAL_SBP_PHONE = "+70000000001";
-    assert.equal(snapshotManualTransfer(0, "rub"), null);
-    assert.equal(snapshotManualTransfer(125_000, "usd"), null);
-    const saved = snapshotManualTransfer(125_000, "rub");
-    assert.deepEqual(saved, { phone: "+70000000001", amount: 125_000, currency_code: "RUB" });
+  {
+    const phone = "+70000000001";
+    assert.equal(snapshotManualTransfer(123.45, "rub", null), null);
+    assert.equal(snapshotManualTransfer(123.45, "rub", "invalid"), null);
+    assert.equal(snapshotManualTransfer(0, "rub", phone), null);
+    assert.equal(snapshotManualTransfer(123.45, "usd", phone), null);
+    assert.equal(snapshotManualTransfer(123.456, "rub", phone), null);
+    const saved = snapshotManualTransfer(123.45, "rub", phone);
+    assert.deepEqual(saved, { phone: "+70000000001", amount: 12_345, currency_code: "RUB" });
     const unpaid: NativeLifecycleOrder = {
-      ...order, total: 125_000,
+      ...order, total: 123.45,
       metadata: { ...order.metadata, checkout_payment_method: "personal_request", checkout_manual_transfer: saved },
-      payment_collections: [{ status: "not_paid", currency_code: "rub", amount: 125_000 }],
+      payment_collections: [{ status: "not_paid", currency_code: "rub", amount: { value: "123.450" } }],
     };
-    process.env.MANUAL_SBP_PHONE = "+70000000002";
     assert.deepEqual(readOrderManualTransfer(unpaid), saved);
     assert.equal(readOrderManualTransfer(unpaid, new Date("2099-01-01")), null);
     assert.equal(readOrderManualTransfer({ ...unpaid, metadata: order.metadata }), null);
@@ -56,9 +55,6 @@ async function main() {
     }] }), null);
     await assert.rejects(loadNativeLifecycleOrder(container, order.id, "another_customer"));
     assert.deepEqual(requested.filters, { id: order.id, customer_id: "another_customer" });
-  } finally {
-    if (originalPhone === undefined) delete process.env.MANUAL_SBP_PHONE;
-    else process.env.MANUAL_SBP_PHONE = originalPhone;
   }
   console.log(JSON.stringify({ status: "ok", sourceBoundary: "project-lifecycle-with-controlled-native-records", runtimeVerified: false }));
 }

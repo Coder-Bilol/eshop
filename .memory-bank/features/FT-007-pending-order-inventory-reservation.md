@@ -16,14 +16,12 @@ spec_design_links:
 
 - System creates order before payment with `pending_payment`.
 - System reserves inventory for pending order.
-- Pending order records `personal_request` and remains eligible for native Admin
-  confirmation within the pending window; FT-007 itself does not call a payment
-  provider. A future FT-009 profile defines its own retry contract.
+- The checkout confirmation links to `/orders/:id` using the returned order ID. The owner can reopen the same order. Saved manual СБП instructions are available only within the valid unpaid window.
 - Pending order expires/cancels after 72 hours.
 
 ## Acceptance Criteria
 
-- Covers REQ-018, REQ-019, REQ-021.
+- Covers REQ-018, REQ-019, REQ-020 and REQ-021. Acceptance of the owner link and transfer instructions is pending.
 - Pending order is created before payment.
 - Inventory is reserved during pending-payment state.
 - Unpaid pending order expires or cancels after 72 hours.

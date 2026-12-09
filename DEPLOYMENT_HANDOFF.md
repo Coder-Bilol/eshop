@@ -1,6 +1,12 @@
 # Production Deployment Handoff
 
-Last verified: 2026-08-04
+## Active deployment, verified 2026-12-09
+
+`https://eshop.natureonzoom.win` resolves to `162.35.53.207` (sergprod). The `eshop` Compose project runs PostgreSQL, Medusa and Next.js. Caddy forwards through its external `web` network to `eshop-api:9000` and `eshop-front:3000`. Public HTTPS checks returned 200 for the storefront, a seeded product, Admin and health.
+
+On sergprod, use `/opt/eshop/app/compose.production.yml` with `/opt/eshop/deploy/edge.compose.yml`. The live inventory is in `/root/OS_context.md`. The backend image is from `5b00e6a` and the storefront from `ca2013e`. This release has a seeded demo catalog and OAuth disabled. The subsequent manual СБП and RUB unit changes require a separate rollout and data review.
+
+## Historical deployment on 79.133.183.183, verified 2026-08-04
 
 ## Scope Status
 

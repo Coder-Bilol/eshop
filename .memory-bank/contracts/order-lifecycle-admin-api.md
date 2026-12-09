@@ -12,7 +12,7 @@ source_of_truth:
 
 ## Boundary
 
-FT-008 exposes no Store route and no replacement Admin API. Its executable
+The buyer's [authenticated order read](pending-order-api.md) exposes status and eligible transfer instructions. All lifecycle mutations go through native Admin. Its executable
 boundary consists of supported project middleware around the built-in native
 Admin mutation routes plus a server-internal projection subscribed to native
 Medusa notifications. Native Medusa Admin routes/workflows remain the operation

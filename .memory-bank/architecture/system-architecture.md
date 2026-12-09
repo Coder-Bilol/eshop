@@ -91,10 +91,7 @@ Runtime source-of-truth rules:
 2. Cart flow: guest cart is created and updated through backend APIs; browser stores only the cart reference/session data needed to resume.
 3. Login flow: OAuth callback establishes customer identity; if a guest cart exists, backend merge logic sums identical variants/SKU and revalidates stock constraints.
 4. Checkout flow: authenticated customer submits contact, delivery, and payment method data; backend creates a `pending_payment` order and reserves inventory.
-5. Payment flow: the backend records the pending order and its price; the
-   operator contacts the customer personally and uses native Medusa Admin to
-   mark the unpaid payment collection as paid or cancel the unpaid order. No
-   provider request is made by the storefront.
+5. The backend records the order total including delivery and the shop phone. The buyer transfers the amount in their banking app. The operator checks the bank receipt and uses native Medusa Admin to mark the collection paid. The buyer can reopen the owner-only order page.
 6. Operations and notifications: backend state updates trigger email notifications and make required fields visible in Medusa Admin.
 
 ```mermaid

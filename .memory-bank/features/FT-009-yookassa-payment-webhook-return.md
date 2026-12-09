@@ -23,7 +23,7 @@ FT-008 and must not silently replace the Admin-only payment authority.
 
 ## Acceptance Criteria
 
-- Covers REQ-020 and REQ-023 through REQ-026.
+- Covers REQ-023 through REQ-026 if the provider profile is resumed. Provider retries under this alternative are separate from reopening an unpaid manual order under REQ-020.
 - ЮKassa supports cards, СБП, and SberPay.
 - Webhook is the source of truth for payment status.
 - Duplicate webhook events are idempotent.

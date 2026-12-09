@@ -93,8 +93,8 @@ Global payment states:
 
 Current MVP payment profile:
 
-- The customer-facing payment choice is a personal/offline request; the
-  storefront does not create a provider payment or redirect the customer.
+- `personal_request` is a manual СБП transfer to the shop phone. Creating or reopening the order leaves it pending. The operator verifies receipt in the bank before marking it paid. The owner-only status page and the separate confirmation email consume this committed result.
+- For a refund the operator returns funds through the bank and records the amount in Admin. A native refund or cancellation updates accounting and reservation state; it cannot move money between bank accounts.
 - A native system payment collection (`pp_system_default`) is used only so the
   built-in Admin Order Detail can mark the amount as paid.
 - The native Admin `paymentCollection.markAsPaid` operation is the authoritative

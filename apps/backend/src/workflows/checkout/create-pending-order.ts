@@ -39,7 +39,7 @@ import {
 } from "../../checkout/pending-order";
 import { validateCheckoutWorkflow } from "./validate-checkout";
 import { kopecksToRub, rubToKopecks } from "../../money/rub";
-import { readOrderManualTransfer, snapshotManualTransfer, type ManualTransfer } from "../../checkout/manual-transfer";
+import { readOrderManualTransfer, snapshotManualTransfer } from "../../checkout/manual-transfer";
 import { loadNativeLifecycleOrder } from "../../order-lifecycle/native-order";
 
 type GraphQuery = {
@@ -267,17 +267,20 @@ const persistPendingOrderMetadataStep = createStep(
     input: {
       order: OrderDTO;
       initial_metadata: Record<string, unknown>;
-      manual_transfer: ManualTransfer | null;
+      payment: { amount: unknown; currency_code: string } | null;
       reservation_ids: string[];
       managed_line_ids: string[];
     },
     { container }
   ): Promise<StepResponse<OrderDTO>> => {
+    if (!input.payment) throw new PendingOrderError(500, "checkout_order_failed", "Missing payment collection.");
     const orderModule = container.resolve<IOrderModuleService>(Modules.ORDER);
+    const stores = await container.resolve(Modules.STORE).listStores({}, { select: ["metadata"], take: 2 });
+    const phone = stores.length === 1 ? stores[0].metadata?.manual_sbp_phone : null;
     const order = await orderModule.updateOrders(input.order.id, {
       metadata: {
         ...input.initial_metadata,
-        checkout_manual_transfer: input.manual_transfer,
+        checkout_manual_transfer: snapshotManualTransfer(input.payment.amount, input.payment.currency_code, phone),
         checkout_reservation_item_ids: input.reservation_ids,
         checkout_reservation_line_ids: input.managed_line_ids,
       },
@@ -447,9 +450,9 @@ export const createPendingOrderWorkflow = createWorkflow(
       persistPendingOrderMetadataStep({
         order: createdOrder!,
         initial_metadata: (createOrderInput as any).metadata,
-        manual_transfer: transform({ paymentCollections }, ({ paymentCollections }) => {
+        payment: transform({ paymentCollections }, ({ paymentCollections }) => {
           const collection = paymentCollections?.[0];
-          return collection ? snapshotManualTransfer(collection.amount, collection.currency_code) : null;
+          return collection ? { amount: collection.amount, currency_code: collection.currency_code } : null;
         }),
         reservation_ids: reservationIds,
         managed_line_ids: managedLineIds,

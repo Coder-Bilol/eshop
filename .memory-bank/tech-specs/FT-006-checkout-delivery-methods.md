@@ -57,8 +57,7 @@ remain with FT-004 and the later FT-007 through FT-010 feature boundaries.
 - The backend owns normalization and safe length limits before validation. Exact
   numeric limits remain an implementation-level assumption because BR-002 did
   not select public field-specific values.
-- The current payment ID is `personal_request`. It is an offline request label,
-  not evidence of a card, SBP, SberPay, or other provider payment.
+- The current payment ID `personal_request` selects a manual СБП transfer. FT-007 supplies the recorded destination phone and payable total after order creation. Native RUB and public kopecks follow the [checkout data contract](../domains/checkout-delivery-data.md).
 - An unavailable method returns `422 delivery_method_unavailable`; recovery is
   retry or selecting another method.
 - FT-006 hands a validated checkout snapshot, including `personal_request`, to

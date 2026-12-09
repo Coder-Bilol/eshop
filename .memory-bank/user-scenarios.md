@@ -9,7 +9,7 @@ status: active
 - Buyer: browses home goods, manages cart, logs in before payment, completes checkout, and receives order emails.
 - Authenticated customer: owns carts, orders, and wishlist/favorites after Google OAuth or VK ID login.
 - Store operator: works in Medusa Admin with order, payment, delivery, and customer contact data.
-- Payment provider: ЮKassa sends authoritative payment status webhooks.
+- Deferred provider alternative (FT-009): ЮKassa may supply verified payment events if this profile is introduced.
 
 ## Core Scenarios
 
@@ -17,7 +17,7 @@ status: active
    Buyer browses/filter home goods, selects a product variant/SKU, adds it to a guest cart, logs in before payment, fills checkout data, and creates a `pending_payment` order with inventory reserved for 72 hours.
 
 2. Payment confirmation:
-   Buyer completes or retries ЮKassa payment; the return page displays waiting/result state, while the ЮKassa webhook authoritatively updates payment/order status and triggers email notifications.
+   Buyer opens the order instructions and transfers the displayed total including delivery to the shop phone using СБП in their banking app. The operator checks the incoming funds and marks the order paid in Medusa Admin. The buyer can reopen `/orders/:id` after signing in and receives a separate confirmation email.
 
 3. Operations:
    Store operator opens Medusa Admin and sees contacts, products, delivery data, payment status, order status, total amount, and payment method.

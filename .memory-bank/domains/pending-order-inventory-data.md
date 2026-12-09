@@ -41,7 +41,7 @@ feature-scoped metadata; native order fields and line items remain Medusa-owned.
 - `checkout_reservation_item_ids` and `checkout_reservation_line_ids` are
   server-written linkage used to preserve and reconcile the native FT-007 stock
   holds. They are durable workflow metadata, not browser input.
-- New orders always persist `checkout_payment_method: "personal_request"`.
+- New orders persist `checkout_payment_method: "personal_request"`. The operator sets `manual_sbp_phone` under Medusa Admin → Settings → Store → Metadata (`+7` followed by ten digits). At creation, protected `checkout_manual_transfer` snapshots that phone, positive total in kopecks (items plus delivery), and `RUB`. Later setting changes apply to new orders. The backend verifies the saved instructions against the order, collection and deadline before returning them to the owner. Older orders without a snapshot require separate contact with the shop.
   Existing orders with `card`, `sbp`, or `sberpay` retain the original value as
   a legacy offline-request label; it is never treated as provider/payment proof
   and is not rewritten during FT-008 projection.

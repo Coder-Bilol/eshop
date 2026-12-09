@@ -18,6 +18,7 @@ import {
 
 import { findExpiredPendingOrders, runExpirePendingOrdersJob } from "../jobs/expire-pending-orders";
 import { pendingOrderExpiresAt } from "../checkout/pending-order";
+import { rubToKopecks, kopecksToRub } from "../money/rub";
 import { loadNativeLifecycleOrder } from "../order-lifecycle/native-order";
 import { expirePendingOrderWorkflow } from "../workflows/checkout/expire-pending-order";
 
@@ -548,22 +549,22 @@ export async function runNativeAdminLifecycleSmoke({
 
     const payment = await findOrderPayment(container, paid.id);
     assert.ok(payment?.id, "The paid native order must expose a payment.");
-    const paidAmount = Number(payment.amount);
-    assert.ok(paidAmount > 1, "A partial refund requires a positive remaining balance.");
+    const paidKopecks = rubToKopecks(payment.amount);
+    assert.ok(paidKopecks > 1, "A partial refund requires a positive remaining balance.");
     const partial = await requestAdminHttp(
       server.baseUrl,
       `/admin/payments/${payment.id}/refund`,
-      { amount: 1 },
+      { amount: kopecksToRub(1) },
       adminHeaders
     );
     assert.equal(partial.statusCode, 200);
     const partiallyRefunded = await findOrderPayment(container, paid.id);
-    assert.deepEqual(partiallyRefunded.refunds.map((refund: any) => Number(refund.amount)), [1]);
+    assert.deepEqual(partiallyRefunded.refunds.map((refund: any) => rubToKopecks(refund.amount)), [1]);
     assert.equal((await loadNativeLifecycleOrder(container, paid.id)).metadata?.checkout_state, "completed");
     const refund = await requestAdminHttp(
       server.baseUrl,
       `/admin/payments/${payment.id}/refund`,
-      { amount: paidAmount - 1 },
+      { amount: kopecksToRub(paidKopecks - 1) },
       adminHeaders
     );
     assert.equal(refund.statusCode, 200, JSON.stringify(refund.body));

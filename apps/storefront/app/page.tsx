@@ -166,7 +166,7 @@ function CatalogFiltersForm({
 
       <div className="priceFields">
         <label className="field">
-          <span>Min price</span>
+          <span>Min price (kopecks)</span>
           <input
             name="price_min"
             type="number"
@@ -181,7 +181,7 @@ function CatalogFiltersForm({
           />
         </label>
         <label className="field">
-          <span>Max price</span>
+          <span>Max price (kopecks)</span>
           <input
             name="price_max"
             type="number"

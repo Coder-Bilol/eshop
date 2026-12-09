@@ -29,8 +29,7 @@ spec_design_links:
 - `comment` is optional.
 - Delivery methods use stable IDs in the order `pickup`, `city_courier`, `transport_company`.
 - Tariffs are read from Medusa Admin / Shipping Options; initial local values are `0 RUB`, `500 RUB`, and `700 RUB` in that order.
-- The current payment ID is `personal_request`; it records an offline payment
-  request and does not identify a provider rail.
+- The payment ID `personal_request` selects a manual СБП transfer in the buyer's banking app. The authenticated order confirmation in FT-007 supplies the shop phone and the exact total including delivery.
 - An unavailable delivery method returns HTTP `422` with code `delivery_method_unavailable` and the UI offers retry or another method.
 - A validated checkout snapshot, including `personal_request`, is handed to
   FT-007. Any future provider-specific choice is introduced and owned by FT-009

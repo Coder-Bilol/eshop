@@ -1,4 +1,5 @@
 import type { ExecArgs } from "@medusajs/framework/types";
+import { kopecksToRub } from "../money/rub";
 import {
   ContainerRegistrationKeys,
   Modules,
@@ -76,6 +77,23 @@ export default async function seedCatalog({ container }: ExecArgs) {
   const fulfillmentService = container.resolve(Modules.FULFILLMENT);
 
   logger.info("Seeding canonical Medusa catalog...");
+
+  // Earlier seeds stored fixture kopecks as native RUB. Preserve existing
+  // merchant prices and order history; require a deliberate catalog review.
+  const fixtureVariants = products.flatMap((product) => product.variants);
+  const { data: existingVariants } = await query.graph({
+    entity: "product_variant",
+    fields: ["sku", "metadata", "prices.currency_code", "prices.amount"],
+    filters: { sku: fixtureVariants.map((variant) => variant.sku) },
+  });
+  for (const variant of existingVariants) {
+    const fixture = fixtureVariants.find((item) => item.sku === variant.sku);
+    if (fixture && fixture.priceAmount > 0 && variant.metadata?.fixture_key === fixture.id &&
+        variant.prices?.some((price: { currency_code: string; amount: unknown }) =>
+          price.currency_code === "rub" && Number(price.amount) === fixture.priceAmount)) {
+      throw new Error(`Review the native RUB price for legacy demo SKU ${fixture.sku} before seeding.`);
+    }
+  }
 
   const [store] = await storeService.listStores();
   if (!store) {
@@ -387,7 +405,7 @@ async function ensureProducts(
               options: variantOptions(variant, options),
               prices: [
                 {
-                  amount: variant.priceAmount,
+                  amount: kopecksToRub(variant.priceAmount),
                   currency_code: (
                     variant.currencyCode ||
                     product.currencyCode ||

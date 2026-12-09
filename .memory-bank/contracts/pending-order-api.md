@@ -54,7 +54,7 @@ HTTP `201`:
 }
 ```
 
-`manual_transfer` contains the shop phone number, the positive integer total in kopecks and `currency_code: "RUB"` while the saved transfer instructions are valid. A null value covers older orders, missing configuration and unavailable instructions. Replays use the order's saved instructions. The client cannot submit or modify the amount or recipient phone.
+A valid `manual_transfer` has exactly `phone`, `amount` and `currency_code: "RUB"`. `phone` is the configured shop number. `amount` is the native payable total including delivery converted to integer kopecks (native `123.45 RUB` → DTO `12345`). A null or absent snapshot on a legacy response prompts the buyer to request details from the shop. Replays use the saved snapshot only while the order is unpaid and unexpired. See the [money and compatibility contract](../domains/checkout-delivery-data.md).
 
 An authenticated buyer can read `GET /store/checkout/orders/:id` from their permanent storefront link `/orders/:id`. The handler scopes the lookup to the current customer, returns 404 for an unavailable order and disables caching. After an operator confirms receipt, the page displays «Оплачено». A subsequent fulfillment, cancellation or refund displays its own lifecycle state.
 

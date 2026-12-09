@@ -8,8 +8,8 @@ function validPhone(value: unknown): value is string {
   return typeof value === "string" && /^\+7\d{10}$/.test(value);
 }
 
-export function snapshotManualTransfer(nativeAmount: unknown, currency: string): ManualTransfer | null {
-  const phone = process.env.MANUAL_SBP_PHONE?.trim();
+export function snapshotManualTransfer(nativeAmount: unknown, currency: string, storePhone: unknown): ManualTransfer | null {
+  const phone = typeof storePhone === "string" ? storePhone.trim() : null;
   if (!validPhone(phone) || currency.toUpperCase() !== "RUB") return null;
   try {
     const amount = rubToKopecks(nativeAmount);

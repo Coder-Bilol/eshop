@@ -62,6 +62,8 @@ inventory reservation, or durable custom checkout record. FT-007 owns its exact
 order-creation transport and persistence boundary. FT-009 must add a separate
 provider-selection contract if resumed.
 
+The public snapshot tariff uses integer kopecks. A configured `500 RUB` native Shipping Option returns `amount: 50000, currency_code: "RUB"`. See the [money contract and pre-rollout data check](../domains/checkout-delivery-data.md).
+
 ## Errors
 
 Use the shared sanitized JSON error envelope from

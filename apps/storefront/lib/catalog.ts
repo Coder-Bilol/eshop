@@ -202,11 +202,16 @@ function publishableApiKey() {
 }
 
 export function formatCatalogMoney(amount: number, currencyCode: string) {
+  return formatCurrencyAmount(amount / 100, currencyCode);
+}
+
+export function formatCurrencyAmount(amount: number, currencyCode: string) {
   return new Intl.NumberFormat("ru-RU", {
     style: "currency",
     currency: currencyCode.toUpperCase(),
-    maximumFractionDigits: 0,
-  }).format(amount / 100);
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
 }
 
 export function formatCatalogValue(value: string) {
@@ -236,11 +241,11 @@ export function selectedCatalogFilters(catalog: CatalogResponse) {
   }
 
   if (selected.price_min !== null) {
-    entries.push({ label: "Min price", value: String(selected.price_min) });
+    entries.push({ label: "Min price", value: formatCatalogMoney(selected.price_min, "RUB") });
   }
 
   if (selected.price_max !== null) {
-    entries.push({ label: "Max price", value: String(selected.price_max) });
+    entries.push({ label: "Max price", value: formatCatalogMoney(selected.price_max, "RUB") });
   }
 
   for (const filter of CATALOG_FILTERS) {

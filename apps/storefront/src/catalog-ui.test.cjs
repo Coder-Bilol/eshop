@@ -199,6 +199,12 @@ const missingAttributesCatalogResponse = {
 };
 
 async function run() {
+  const { formatCatalogMoney } = require("../lib/catalog.ts");
+  const { formatCartTotal, cartLineMoney } = require("../components/cart-view.tsx");
+  const shown = new Intl.NumberFormat("ru-RU", { style: "currency", currency: "RUB" }).format(2490.95);
+  assert.equal(formatCatalogMoney(249095, "RUB"), shown);
+  assert.equal(formatCartTotal({ total: 2490.95, currency_code: "rub" }), `Total: ${shown}`);
+  assert.equal(cartLineMoney({ unit_price: 2490.95 }, "rub"), `Unit price from backend: ${shown}`);
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL = "http://backend.test";
   process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY = "pk_test_catalog";
 

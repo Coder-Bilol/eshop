@@ -41,7 +41,7 @@ application.
 | Internal transition contract | complete | `contracts/order-lifecycle-admin-api.md` |
 | Native order/payment/fulfillment data | complete | `domains/order-lifecycle-admin-data.md` |
 | Lifecycle state machine | complete | `states/order-lifecycle-admin.md` |
-| Storefront API | not_applicable | FT-008 adds no buyer-facing lifecycle mutation or custom order route. |
+| Storefront API | applicable | The [owner-only order read](../contracts/pending-order-api.md) projects payment and order state. Only native Admin can change that state. |
 | Custom Admin UI | not_applicable | Medusa Admin remains the MVP operator surface. |
 | External provider event authenticity | not_applicable | No external provider is used in the current MVP; FT-009 is a deferred optional profile. |
 | Email side effects | not_applicable | FT-010 consumes committed state. |

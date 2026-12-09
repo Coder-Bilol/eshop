@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useState } from "react";
-import { formatCatalogMoney } from "../lib/catalog";
+import { formatCurrencyAmount } from "../lib/catalog";
 import { readCartReference, type StoreCart, type StoreCartLineItem } from "../lib/cart";
 import { type GuestCartState } from "../lib/cart-state";
 import { useCart } from "./cart-provider";
@@ -277,7 +277,7 @@ export function cartLineMoney(item: StoreCartLineItem, currencyCode?: string) {
 }
 
 function formatBackendMoney(amount: number, currencyCode?: string) {
-  return currencyCode ? formatCatalogMoney(amount, currencyCode) : String(amount);
+  return currencyCode ? formatCurrencyAmount(amount, currencyCode) : String(amount);
 }
 
 function readString(item: StoreCartLineItem, key: string) {

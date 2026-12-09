@@ -27,7 +27,7 @@ the 72-hour payment window.
   `pending_payment` is not a native Medusa `OrderStatus`.
 - Store `metadata.pending_payment_expires_at` as an ISO UTC timestamp and keep
   the current `personal_request` selection in non-secret metadata for FT-008.
-  FT-009 must define a separate provider-selection contract when resumed.
+  The checkout result and owner-only order read expose eligible saved transfer instructions as described in the [pending-order API](../contracts/pending-order-api.md). FT-009 defines a separate provider-selection contract if resumed.
 - Use `createOrderWorkflow` and `reserveInventoryStep` inside a custom workflow.
   Reservation compensation must remove created reservation items if the order
   workflow fails after reservation.

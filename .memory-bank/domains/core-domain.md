@@ -40,7 +40,7 @@ source_of_truth:
 - Wishlist/favorites are available only to authenticated users.
 - Orders are created before payment with `pending_payment` status.
 - Pending-payment orders reserve inventory for 72 hours.
-- Pending-payment orders allow payment retry and then expire/cancel if unpaid.
+- Owners can reopen pending orders to see the saved transfer instructions until the 72-hour deadline. Unpaid orders then expire/cancel.
 - Native Medusa Admin is the source of truth for payment/status operations in the current manual profile.
 - Repeated native Admin events must be idempotent; future provider webhook events remain FT-009 scope.
 - Medusa Admin remains the MVP operations surface.

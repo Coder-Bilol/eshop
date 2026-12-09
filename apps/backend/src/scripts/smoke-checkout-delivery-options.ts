@@ -117,7 +117,7 @@ export default async function smokeCheckoutDeliveryOptions({
         },
         prices: [
           {
-            amount: LOCAL_TARIFFS_RUB[index] * 100,
+            amount: LOCAL_TARIFFS_RUB[index],
             currency_code: "rub",
           },
         ],

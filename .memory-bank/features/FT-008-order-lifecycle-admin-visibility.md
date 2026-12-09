@@ -27,9 +27,8 @@ planned pending downstream acceptance and feature-level semantic review.
 
 ## Use Cases
 
-- Authenticated customer submits contact and delivery data; the storefront only
-  calculates and records the order price and the request for personal payment.
-- The storefront does not initiate, redirect to, or confirm an online payment.
+- The authenticated buyer provides contact and delivery data. The backend calculates the payable total. The buyer can follow the owner-only `/orders/:id` link to see «Оплачено» after the operator records receipt. FT-010 owns the separate confirmation email.
+- For a refund the operator transfers money back through the bank and records the result in native Admin. A Medusa refund or cancellation records the accounting effect of a manual payment.
 - The buyer transfers the displayed total to the shop phone number via СБП in their banking app. After reconciling the incoming transfer the operator uses the native Medusa Admin
   order detail to mark the native payment collection as paid or to cancel the
   order when native cancellation rules allow it.

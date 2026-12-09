@@ -2,6 +2,7 @@ const {
   ContainerRegistrationKeys,
   getVariantAvailability,
 } = require("@medusajs/framework/utils");
+const { rubToKopecks } = require("../money/rub") as typeof import("../money/rub");
 
 type GraphQuery = {
   graph: (input: Record<string, unknown>) => Promise<{ data: any[] }>;
@@ -173,9 +174,16 @@ function normalizeVariant(
   const price = (variant.prices || []).find(
     (item: { currency_code: string }) =>
       String(item.currency_code).toLowerCase() === "rub"
-  ) || variant.prices?.[0];
-  const amount = Number(price?.amount);
-  const hasPrice = Number.isInteger(amount) && amount >= 0;
+  );
+  let amount = NaN;
+  if (price) {
+    try {
+      amount = rubToKopecks(price.amount);
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+  }
+  const hasPrice = Number.isSafeInteger(amount);
   const sku =
     typeof variant.sku === "string" ? variant.sku.trim() : "";
   const hasSku = sku.length > 0;

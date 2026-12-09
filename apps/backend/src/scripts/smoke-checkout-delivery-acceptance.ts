@@ -27,7 +27,7 @@ import {
 import { DELIVERY_OPTION_IDS } from "../checkout/delivery-options";
 import { PAYMENT_IDS } from "../checkout/validation";
 
-const LOCAL_TARIFFS_MINOR_RUB = [0, 50_000, 70_000] as const;
+const LOCAL_TARIFFS_RUB = [0, 500, 700] as const;
 const ACCEPTANCE_PHASE = process.env.CHECKOUT_ACCEPTANCE_PHASE || "run";
 const STATE_FILE = process.env.CHECKOUT_ACCEPTANCE_STATE_FILE;
 const COMPILED_HEALTH_TIMEOUT_MS = 180_000;
@@ -283,7 +283,7 @@ async function runBackendAcceptance(container: ExecArgs["container"]) {
       assert.equal(result.body.snapshot.delivery_method, deliveryMethod);
       assert.equal(
         result.body.snapshot.tariff.amount,
-        LOCAL_TARIFFS_MINOR_RUB[index]
+        LOCAL_TARIFFS_RUB[index] * 100
       );
       assert.equal(result.body.snapshot.tariff.currency_code, "RUB");
       assert.equal(result.body.payment_id, PAYMENT_IDS[0]);
@@ -343,9 +343,7 @@ async function runBackendAcceptance(container: ExecArgs["container"]) {
             clientIdentityRejected: true,
           },
           stableDeliveryIds: [...DELIVERY_OPTION_IDS],
-          configuredTariffsRub: LOCAL_TARIFFS_MINOR_RUB.map(
-            (amount) => amount / 100
-          ),
+          configuredTariffsRub: LOCAL_TARIFFS_RUB,
           paymentIds: [...PAYMENT_IDS],
           normalizationBeforeLimit: true,
           fieldRules: {
@@ -727,7 +725,7 @@ async function createDeliveryFixtures(
                 code: id,
               },
               prices: [
-                { amount: LOCAL_TARIFFS_MINOR_RUB[index], currency_code: "rub" },
+                { amount: LOCAL_TARIFFS_RUB[index], currency_code: "rub" },
               ],
               rules: [
                 {

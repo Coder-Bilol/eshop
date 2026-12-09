@@ -7,7 +7,7 @@ lifecycle: planned
 
 ## Value
 
-Support ЮKassa payment methods, authoritative webhook-driven payment status, safe retry/return behavior, and customer emails.
+Send the buyer a separate confirmation after manual payment is recorded in Medusa Admin. Optional future FT-009 adds ЮKassa methods, verified webhooks, provider retry and return handling.
 
 ## Source Artifacts
 
@@ -30,11 +30,11 @@ Support ЮKassa payment methods, authoritative webhook-driven payment status, sa
 
 ## Acceptance Criteria
 
-- Covers REQ-020 and REQ-023 through REQ-027.
+- Covers REQ-027 for email and REQ-023 through REQ-026 for the deferred provider profile.
 - Payment correctness and idempotency are verified.
 
 ## Constraints / Invariants
 
-- Webhook is authoritative.
+- A verified webhook is authoritative only in the optional provider profile.
 - Return page is not authoritative.
 - Payment tasks are high-risk and likely T3.

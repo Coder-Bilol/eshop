@@ -30,7 +30,7 @@ Convert authenticated carts into pending orders with delivery data, fixed delive
 
 ## Acceptance Criteria
 
-- Covers REQ-013 through REQ-019, REQ-021, REQ-022, REQ-028, and REQ-029.
+- Covers REQ-013 through REQ-022, REQ-028 and REQ-029.
 - Delivery methods use fixed tariffs and no external carrier integration.
 - Order lifecycle supports the PRD status model.
 

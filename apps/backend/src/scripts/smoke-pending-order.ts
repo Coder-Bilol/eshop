@@ -27,7 +27,7 @@ import { expirePendingOrderWorkflow } from "../workflows/checkout/expire-pending
 import { loadNativeLifecycleOrder } from "../order-lifecycle/native-order";
 import { runNativeAdminLifecycleSmoke } from "./smoke-pending-order-expiry";
 
-const LOCAL_TARIFFS_MINOR_RUB = [0, 50_000, 70_000] as const;
+const LOCAL_TARIFFS_RUB = [0, 500, 700] as const;
 
 type RouteResult = { statusCode: number; body: any };
 type Fixture = {
@@ -497,7 +497,7 @@ async function createFixture({
         description: "Synthetic pending-order delivery option.",
         code: id,
       },
-      prices: [{ amount: LOCAL_TARIFFS_MINOR_RUB[index], currency_code: "rub" }],
+      prices: [{ amount: LOCAL_TARIFFS_RUB[index], currency_code: "rub" }],
       rules: [
         {
           attribute: "enabled_in_store",
