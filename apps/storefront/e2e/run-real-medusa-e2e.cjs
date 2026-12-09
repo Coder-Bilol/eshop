@@ -54,6 +54,30 @@ const pendingOrderAcceptanceScript = path.join(
 let backendStartupDiagnostics = "";
 
 async function main() {
+  if (selectedSuites.includes("order-lifecycle-admin")) {
+    const states = ["pending_payment", "paid", "processing", "completed", "refunded", "canceled"];
+    fs.mkdirSync(outputDir, { recursive: true });
+    const report = path.join(outputDir, "order-lifecycle-admin.json");
+    fs.rmSync(report, { force: true });
+    const result = runNpmSync(["--workspace", "apps/backend", "run", "test:integration", "--", "order-lifecycle-acceptance"], {
+      env: childEnv({ ESHOP_ORDER_ADMIN_BROWSER: "1" }),
+    });
+    if (result.status !== 0) {
+      const output = (result.stderr || "") + (result.stdout || "");
+      const detail = output.match(/Admin browser check failed at [a-z_ ,]+ \(\w+\)/i)
+        || output.match(/Set DATABASE_URL to a migrated, seeded, disposable local PostgreSQL database named task057_<id>\./)
+        || output.match(/\b(?:ECONNREFUSED|ETIMEDOUT|ENOBUFS|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND)\b/);
+      throw new Error("Order lifecycle Admin acceptance failed: " +
+        (detail?.[0] || result.error?.code || "backend integration exited with code " + result.status));
+    }
+    for (const state of states) {
+      assert.ok(result.stdout.includes("ADMIN_BROWSER_STATE_OK=" + state + "\n"), "Missing Admin browser evidence for " + state);
+    }
+    const evidence = JSON.stringify({ suite: "order-lifecycle-admin", states, status: "ok" });
+    fs.writeFileSync(report, evidence + "\n", "utf8");
+    console.log(evidence);
+    if (selectedSuites.length === 1) return;
+  }
   fs.mkdirSync(outputDir, { recursive: true });
   invalidateCheckoutSuccessArtifacts();
   invalidatePendingOrderSuccessArtifacts();
@@ -2892,6 +2916,7 @@ function selectSuites(args) {
     "wishlist",
     "checkout-delivery",
     "pending-order",
+    "order-lifecycle-admin",
   ];
   const unknown = args.filter((arg) => !supported.includes(arg));
   if (unknown.length > 0) {
@@ -2908,6 +2933,7 @@ function resolveOutputTaskId() {
     assert.match(requested, /^TASK-[0-9]{3}$/);
     return requested;
   }
+  if (selectedSuites.includes("order-lifecycle-admin")) return "TASK-057";
   return selectedSuites.includes("wishlist")
     ? "TASK-042"
     : selectedSuites.includes("pending-order")

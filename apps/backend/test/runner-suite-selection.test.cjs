@@ -8,14 +8,14 @@ const rootDir = path.resolve(__dirname, "..", "..", "..");
 const runners = [
   {
     file: "apps/backend/test/run-integration.cjs",
-    known: "order-lifecycle-state",
-    unknown: "order-lifecycle-acceptance",
+    known: "order-lifecycle-acceptance",
+    unknown: "order-lifecycle-acceptance-typo",
     error: /Unknown integration suites:/,
   },
   {
     file: "apps/storefront/e2e/run-real-medusa-e2e.cjs",
-    known: "catalog",
-    unknown: "order-lifecycle-admin",
+    known: "order-lifecycle-admin",
+    unknown: "order-lifecycle-admin-typo",
     error: /Unknown E2E suites:/,
   },
 ];
@@ -24,8 +24,12 @@ let assertions = 0;
 for (const runner of runners) {
   const { selectSuites } = loadRunner(runner, [], false).exports;
   const defaults = Array.from(selectSuites([]));
-  assert.ok(defaults.includes(runner.known));
-  if (runner.known === "catalog") assert.deepEqual(defaults, ["catalog", "product-detail"]);
+  if (runner.known === "order-lifecycle-admin") {
+    assert.deepEqual(defaults, ["catalog", "product-detail"]);
+  } else {
+    assert.ok(defaults.includes("order-lifecycle-state"));
+    assert.ok(!defaults.includes("order-lifecycle-acceptance"));
+  }
   assert.deepEqual(Array.from(selectSuites([runner.known, runner.known])), [runner.known]);
   for (const unknown of [runner.unknown, "typographical-error", "toString"]) {
     assert.throws(() => selectSuites([unknown]), runner.error);

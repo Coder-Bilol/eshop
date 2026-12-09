@@ -1,7 +1,7 @@
 {
   "id": "TASK-057",
   "title": "Run complete manual-payment lifecycle and Admin browser acceptance",
-  "status": "planned",
+  "status": "blocked",
   "wave": "W3",
   "feature": "FT-008",
   "reqs": [

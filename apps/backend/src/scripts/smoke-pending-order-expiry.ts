@@ -18,6 +18,7 @@ import {
 
 import { findExpiredPendingOrders, runExpirePendingOrdersJob } from "../jobs/expire-pending-orders";
 import { pendingOrderExpiresAt } from "../checkout/pending-order";
+import { loadNativeLifecycleOrder } from "../order-lifecycle/native-order";
 import { expirePendingOrderWorkflow } from "../workflows/checkout/expire-pending-order";
 
 const COMPILED_HEALTH_TIMEOUT_MS = 180_000;
@@ -373,14 +374,16 @@ async function inventoryForOrder(inventoryModule: any, orderId: string) {
   return inventoryModule.listReservationItems({ metadata: { order_id: orderId } });
 }
 
-async function runNativeAdminLifecycleSmoke({
+export async function runNativeAdminLifecycleSmoke({
   container,
   customerId,
   variant,
+  checkout,
 }: {
   container: ExecArgs["container"];
   customerId: string;
   variant: { id: string; inventoryItemId: string; locationId: string };
+  checkout?: { order: FixtureOrder; collectionId: string; shippingOptionId: string };
 }) {
   const orderModule = container.resolve(Modules.ORDER) as any;
   const customerModule = container.resolve<ICustomerModuleService>(Modules.CUSTOMER);
@@ -390,6 +393,10 @@ async function runNativeAdminLifecycleSmoke({
   let createdUserId: string | undefined;
   let createdAuthIdentityId: string | undefined;
   let server: { process: ChildProcess; baseUrl: string } | undefined;
+  let adminBrowser: {
+    check: (id: string, state: string) => Promise<void>;
+    close: () => Promise<void>;
+  } | undefined;
 
   try {
     const runId = `${process.pid}_${Date.now()}`;
@@ -442,7 +449,7 @@ async function runNativeAdminLifecycleSmoke({
       { secret: jwtSecret, expiresIn: "5m" }
     );
 
-    const paid = await createNativeOrderFixture({
+    const paid = checkout?.order ?? await createNativeOrderFixture({
       container,
       customerId,
       variant,
@@ -450,8 +457,14 @@ async function runNativeAdminLifecycleSmoke({
       reservations: 1,
       createdOrders,
     });
-    const paymentCollection = await createNativePaymentCollection(container, paid.id);
+    const paymentCollection = checkout ? { id: checkout.collectionId } : await createNativePaymentCollection(container, paid.id);
     server = await startCompiledMedusa();
+    if (checkout && process.env.ESHOP_ORDER_ADMIN_BROWSER === "1") {
+      const { openAdminBrowser } = require(path.resolve(process.cwd(), "../storefront/e2e/check-admin-order.cjs"));
+      const session = await openAdminBrowser(server.baseUrl, email, password);
+      adminBrowser = session;
+      await session.check(paid.id, "pending_payment");
+    }
     const adminHeaders = {
       authorization: `Bearer ${adminToken}`,
       "content-type": "application/json",
@@ -485,6 +498,7 @@ async function runNativeAdminLifecycleSmoke({
     assert.equal(markPaid.statusCode, 200, JSON.stringify(markPaid.body));
     const afterPaid = await waitForProjectedState(container, paid.id, "paid");
     assert.equal(afterPaid.metadata?.checkout_state, "paid");
+    await adminBrowser?.check(paid.id, "paid");
     assert.equal(
       (await inventoryForOrder(container.resolve(Modules.INVENTORY) as any, paid.id)).length,
       1,
@@ -509,12 +523,17 @@ async function runNativeAdminLifecycleSmoke({
     const fulfillment = await requestAdminHttp(
       server.baseUrl,
       `/admin/orders/${paid.id}/fulfillments`,
-      { items: [{ id: paid.lineItemId, quantity: 1 }] },
+      {
+        items: [{ id: paid.lineItemId, quantity: 1 }],
+        ...(checkout && { shipping_option_id: checkout.shippingOptionId, location_id: variant.locationId }),
+      },
       adminHeaders
     );
     assert.equal(fulfillment.statusCode, 200, JSON.stringify(fulfillment.body));
     const nativeFulfilled = await waitForProjectedState(container, paid.id, "processing");
     assert.ok((nativeFulfilled.fulfillments ?? []).length > 0);
+    await adminBrowser?.check(paid.id, "processing");
+    assert.equal((await inventoryForOrder(container.resolve(Modules.INVENTORY), paid.id)).length, 0);
 
     const complete = await requestAdminHttp(
       server.baseUrl,
@@ -525,17 +544,31 @@ async function runNativeAdminLifecycleSmoke({
     assert.equal(complete.statusCode, 200, JSON.stringify(complete.body));
     const nativeCompleted = await waitForProjectedState(container, paid.id, "completed");
     assert.equal(nativeCompleted.status, "completed");
+    await adminBrowser?.check(paid.id, "completed");
 
     const payment = await findOrderPayment(container, paid.id);
     assert.ok(payment?.id, "The paid native order must expose a payment.");
+    const paidAmount = Number(payment.amount);
+    assert.ok(paidAmount > 1, "A partial refund requires a positive remaining balance.");
+    const partial = await requestAdminHttp(
+      server.baseUrl,
+      `/admin/payments/${payment.id}/refund`,
+      { amount: 1 },
+      adminHeaders
+    );
+    assert.equal(partial.statusCode, 200);
+    const partiallyRefunded = await findOrderPayment(container, paid.id);
+    assert.deepEqual(partiallyRefunded.refunds.map((refund: any) => Number(refund.amount)), [1]);
+    assert.equal((await loadNativeLifecycleOrder(container, paid.id)).metadata?.checkout_state, "completed");
     const refund = await requestAdminHttp(
       server.baseUrl,
       `/admin/payments/${payment.id}/refund`,
-      {},
+      { amount: paidAmount - 1 },
       adminHeaders
     );
     assert.equal(refund.statusCode, 200, JSON.stringify(refund.body));
     await waitForProjectedState(container, paid.id, "refunded");
+    await adminBrowser?.check(paid.id, "refunded");
 
     const cancelCandidate = await createNativeOrderFixture({
       container,
@@ -553,8 +586,10 @@ async function runNativeAdminLifecycleSmoke({
       adminHeaders
     );
     assert.equal(canceled.statusCode, 200, JSON.stringify(canceled.body));
-    const canceledOrder = await retrieveOrderWithNativeState(container, cancelCandidate.id);
+    const canceledOrder = await waitForProjectedState(container, cancelCandidate.id, "canceled");
     assert.equal(canceledOrder.status, "canceled");
+    await adminBrowser?.check(cancelCandidate.id, "canceled");
+    assert.equal((await inventoryForOrder(container.resolve(Modules.INVENTORY), cancelCandidate.id)).length, 0);
 
     return {
       nativeAdminBoundary: true,
@@ -573,6 +608,7 @@ async function runNativeAdminLifecycleSmoke({
     };
   } finally {
     if (server) await stopCompiledMedusa(server.process);
+    await adminBrowser?.close();
     if (createdOrders.length) {
       await orderModule.deleteOrders(createdOrders.map((order) => order.id)).catch(() => undefined);
     }
@@ -605,16 +641,18 @@ async function createNativeOrderFixture({
     customerId,
     variant,
     state,
-    expiresAt: "2026-08-17T12:00:00.000Z",
+    expiresAt: pendingOrderExpiresAt(new Date()),
     reservations,
     createdOrders,
   });
 }
 
 async function createNativePaymentCollection(container: ExecArgs["container"], orderId: string) {
-  const order = await (container.resolve(Modules.ORDER) as any).retrieveOrder(orderId);
+  const query = container.resolve(ContainerRegistrationKeys.QUERY) as any;
+  const { data: [order] } = await query.graph({ entity: "order", fields: ["id", "total"], filters: { id: orderId } });
+  assert.ok(Number(order?.total) > 0, "Synthetic order must have a positive payable total.");
   const { result } = await createOrderPaymentCollectionWorkflow(container).run({
-    input: { order_id: orderId, amount: Number(order.total ?? order.summary?.total ?? 0) },
+    input: { order_id: orderId, amount: Number(order.total) },
   });
   assert.ok(result?.[0]?.id, "Native payment collection was not created.");
   return result[0];
@@ -624,16 +662,10 @@ async function findOrderPayment(container: ExecArgs["container"], orderId: strin
   const query = container.resolve(ContainerRegistrationKeys.QUERY) as any;
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "payment_collections.payments.id"],
+    fields: ["id", "payment_collections.payments.id", "payment_collections.payments.amount", "payment_collections.payments.refunds.amount"],
     filters: { id: orderId },
   });
   return data?.[0]?.payment_collections?.flatMap((collection: any) => collection.payments ?? [])[0];
-}
-
-async function retrieveOrderWithNativeState(container: ExecArgs["container"], orderId: string) {
-  return (container.resolve(Modules.ORDER) as any).retrieveOrder(orderId, {
-    relations: ["payment_collections", "payment_collections.payments", "fulfillments"],
-  });
 }
 
 async function waitForProjectedState(
@@ -643,7 +675,7 @@ async function waitForProjectedState(
 ) {
   let lastOrder: any;
   for (let attempt = 0; attempt < 60; attempt += 1) {
-    lastOrder = await retrieveOrderWithNativeState(container, orderId);
+    lastOrder = await loadNativeLifecycleOrder(container, orderId);
     if (lastOrder.metadata?.checkout_state === expectedState) return lastOrder;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -693,6 +725,8 @@ async function startCompiledMedusa() {
         ...process.env,
         NODE_ENV: "development",
         PORT: String(port),
+        ADMIN_CORS: `http://127.0.0.1:${port}`,
+        AUTH_CORS: `http://127.0.0.1:${port}`,
         MEDUSA_FILE_URL: process.env.MEDUSA_FILE_URL?.trim() || `http://127.0.0.1:${port}/static`,
       },
       stdio: ["ignore", "ignore", "inherit"],

@@ -4,6 +4,10 @@ status: active
 ---
 # Changelog
 
+## [2026-12-09] TASK-057 — подготовка локальной приёмки
+- Добавлены `order-lifecycle-acceptance` для Medusa/PostgreSQL и `order-lifecycle-admin` для проверки карточки того же заказа в браузере. Для прогона нужна отдельная локальная БД `task057_<id>` с миграциями, регионом Москва/RUB и seed каталога. Сначала завершить миграции, затем запускать сборку и проверки последовательно.
+- На Windows-стенде миграция тестовой БД остановилась после создания 59 таблиц при одновременной сборке. Живые проверки оплаты, резерва, возврата и интерфейса Admin остаются открытыми. [Карточка TASK-057](tasks/TASK-057.task.json).
+
 ## [2026-11-12] Windows Docker deployment manual
 - По запросу оператора добавлен DEPLOYMENT-WINDOWS.md и отдельный compose.windows.yml
   с локальными image tags, PostgreSQL 16, persistent media и loopback ports.

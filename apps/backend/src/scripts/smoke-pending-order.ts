@@ -24,6 +24,8 @@ import { pendingOrderExpiresAt } from "../checkout/pending-order";
 import { PAYMENT_IDS } from "../checkout/validation";
 import { createPendingOrderWorkflow } from "../workflows/checkout/create-pending-order";
 import { expirePendingOrderWorkflow } from "../workflows/checkout/expire-pending-order";
+import { loadNativeLifecycleOrder } from "../order-lifecycle/native-order";
+import { runNativeAdminLifecycleSmoke } from "./smoke-pending-order-expiry";
 
 const LOCAL_TARIFFS_MINOR_RUB = [0, 50_000, 70_000] as const;
 
@@ -39,7 +41,11 @@ type Fixture = {
   salesChannelId: string;
 };
 
-export default async function smokePendingOrder({ container }: ExecArgs) {
+export default function smokePendingOrder(args: ExecArgs) {
+  return runPendingOrderSmoke(args, false);
+}
+
+export async function runPendingOrderSmoke({ container }: ExecArgs, verifyAdminLifecycle: boolean) {
   assert.notEqual(
     process.env.NODE_ENV,
     "production",
@@ -132,6 +138,31 @@ export default async function smokePendingOrder({ container }: ExecArgs) {
     assert.equal(replay.body.order_id, created.body.order_id);
     const afterReplay = await countRecords(orderModule, inventoryModule);
     assert.deepEqual(afterReplay, afterCreate);
+
+    if (verifyAdminLifecycle) {
+      const native = await loadNativeLifecycleOrder(container, order.id);
+      assert.equal(native.metadata?.checkout_payment_method, "personal_request");
+      assert.equal(native.payment_collections?.length, 1);
+      const collection = native.payment_collections[0];
+      assert.ok(collection.id);
+      assert.equal(collection.payments?.length ?? 0, 0);
+      const result = await runNativeAdminLifecycleSmoke({
+        container,
+        customerId: fixture.customerId,
+        variant: {
+          id: fixture.variantId,
+          inventoryItemId: reservations[0].inventory_item_id,
+          locationId: reservations[0].location_id,
+        },
+        checkout: {
+          order: { id: order.id, lineItemId: order.items[0].id, reservationIds: [reservations[0].id] },
+          collectionId: collection.id,
+          shippingOptionId: createdOptionIds[DELIVERY_OPTION_IDS.indexOf("pickup")],
+        },
+      });
+      process.stdout.write(JSON.stringify({ suite: "order-lifecycle-acceptance", ...result }) + "\n");
+      return;
+    }
 
     const changedKeyReplay = await invokeOrder(
       container,

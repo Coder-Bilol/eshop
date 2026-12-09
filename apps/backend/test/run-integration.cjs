@@ -38,6 +38,7 @@ const suites = {
   "pending-order-acceptance":
     "./src/scripts/smoke-pending-order-acceptance.ts",
   "order-lifecycle-state": "./src/scripts/smoke-order-lifecycle.ts",
+  "order-lifecycle-acceptance": "./src/scripts/smoke-order-lifecycle-acceptance.ts",
   "order-admin-visibility-contract": "./src/scripts/smoke-order-admin-visibility.ts",
   "order-lifecycle": [
     "./src/scripts/smoke-order-lifecycle.ts",
@@ -137,7 +138,7 @@ function main() {
   if (selected.includes("order-lifecycle-state")) {
     sourceBoundary = "pure-backend-order-lifecycle-projection";
   }
-  if (selected.includes("order-lifecycle")) {
+  if (selected.includes("order-lifecycle") || selected.includes("order-lifecycle-acceptance")) {
     sourceBoundary = "real-compiled-medusa-admin-postgresql-workflow";
   }
   const adminContractOnly = selected.every(
@@ -170,7 +171,9 @@ function selectSuites(requested) {
       `Unknown integration suites: ${unknown.join(", ")}. Supported suites: ${supported.join(", ")}`
     );
   }
-  return requested.length === 0 ? supported : Array.from(new Set(requested));
+  return requested.length === 0
+    ? supported.filter((name) => name !== "order-lifecycle-acceptance")
+    : Array.from(new Set(requested));
 }
 
 function runCartMergePersistenceSuite(script) {
