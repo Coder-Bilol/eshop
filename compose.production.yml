@@ -62,6 +62,8 @@ services:
     restart: unless-stopped
     env_file:
       - /opt/eshop/secrets/storefront.env
+    environment:
+      MEDUSA_INTERNAL_BACKEND_URL: http://backend:9000
     depends_on:
       backend:
         condition: service_healthy

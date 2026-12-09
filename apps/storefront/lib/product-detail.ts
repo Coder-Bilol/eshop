@@ -90,6 +90,7 @@ export class ProductDetailFetchError extends Error {
 
 export async function fetchProductDetail(handle: string): Promise<ProductDetail> {
   const baseUrl = (
+    process.env.MEDUSA_INTERNAL_BACKEND_URL ||
     process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
     process.env.MEDUSA_BACKEND_URL ||
     DEFAULT_BACKEND_URL

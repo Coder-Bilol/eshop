@@ -170,6 +170,7 @@ export async function fetchCatalog(
   params: CatalogSearchParams
 ): Promise<CatalogResponse> {
   const baseUrl = (
+    process.env.MEDUSA_INTERNAL_BACKEND_URL ||
     process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ||
     process.env.MEDUSA_BACKEND_URL ||
     DEFAULT_BACKEND_URL
