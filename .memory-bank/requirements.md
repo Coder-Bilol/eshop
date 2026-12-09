@@ -31,32 +31,27 @@ source_of_truth:
 - REQ-014: Checkout must collect delivery city, address, comment, and selected delivery method.
 - REQ-015: Checkout must offer pickup, city courier, and transport-company delivery without external provider integration.
 - REQ-016: Delivery price must use fixed tariffs by selected delivery method.
-- REQ-017: Checkout must collect selected payment method.
+- REQ-017: New checkout uses `personal_request`. The buyer sends the total including delivery by СБП to the displayed shop phone in their banking app.
 - REQ-018: The system must create an order before payment with status `pending_payment`.
 - REQ-019: Pending-payment orders must reserve inventory.
-- REQ-020: Pending-payment orders must allow payment retry.
+- REQ-020: The authenticated owner can reopen `/orders/:id` for the saved transfer instructions during the pending window and the current order status afterwards. Opening the page cannot charge the buyer or create another order.
 - REQ-021: Pending-payment orders must expire/cancel after 72 hours if payment is not completed.
 - REQ-022: The order lifecycle must support `pending_payment -> paid -> processing -> completed/canceled/refunded`.
 - REQ-023: ЮKassa payment must support cards, СБП, and SberPay.
 - REQ-024: ЮKassa webhook must be the source of truth for payment status.
 - REQ-025: Repeated webhook events must be handled idempotently without duplicate orders or invalid status transitions.
 - REQ-026: Return page after payment must show waiting/result state and must not be authoritative payment confirmation.
-- REQ-027: The system must send email notifications for pending order, successful payment, payment error, and order status change.
+- REQ-027: The buyer receives a separate payment-confirmation email with the order link after the operator records receipt. Duplicate events must suppress duplicate mail. Pending-order and general status emails remain planned. A provider-error notification requires a future provider event.
 - REQ-028: Medusa Admin must show contacts, products, delivery data, payment status, order status, total amount, and payment method.
 - REQ-029: Operators must be able to use Medusa Admin as the MVP order operations surface.
 - REQ-030: The project must provide a Windows 10 native local development path for storefront/backend/database without requiring Docker containers.
 
 ## Current MVP Payment Profile
 
-REQ-017 and the FT-008 lifecycle/Admin slice are currently manual/offline: the
-storefront shows the shop's СБП phone number and the server-calculated payable total. The buyer makes the transfer in their own banking app. Their authenticated order page displays the status and the shop emails a confirmation after the operator records receipt;
-only the native Medusa Admin can mark the native payment collection paid or
-change order status in this slice. No online provider, redirect, or webhook is
-required for FT-008. REQ-020 and REQ-023 through REQ-026 remain deferred FT-009
-provider roadmap items. For FT-008, native Admin cancellation is authoritative:
+The backend snapshots the shop phone and total for an unpaid order. The operator verifies incoming funds and records receipt in native Medusa Admin. The owner then sees «Оплачено». Only REQ-023 through REQ-026 concern the deferred FT-009 provider alternative. For FT-008, native Admin cancellation is authoritative:
 it may cancel an unpaid order or a paid/processing order when the native Medusa
 cancel preconditions allow it. A paid cancellation uses the native workflow's
-refund/release behavior and remains `canceled` in the order lifecycle. Completed
+refund/release bookkeeping and remains `canceled` in the order lifecycle. The operator separately returns the money through the bank. Completed
 orders use the native Admin refund/return path because native cancellation does
 not apply to them. The pre-existing FT-007 timeout/release path is preserved as
 a separate compatibility boundary and is not expanded by FT-008.
@@ -90,17 +85,17 @@ a separate compatibility boundary and is not expanded by FT-008.
 | REQ-014 | EP-003 | FT-006 | e2e: delivery data fields | verified |
 | REQ-015 | EP-003 | FT-006 | integration/e2e: delivery methods | verified |
 | REQ-016 | EP-003 | FT-006 | unit: fixed tariff calculation | verified |
-| REQ-017 | EP-003 | FT-006 | e2e: payment method selection | verified |
+| REQ-017 | EP-003 | FT-006, FT-007 | e2e: manual transfer instructions and exact total | planned |
 | REQ-018 | EP-003 | FT-007 | integration: pending order creation | verified |
 | REQ-019 | EP-003 | FT-007 | integration: inventory reservation | verified |
-| REQ-020 | EP-004 | FT-009 | e2e: payment retry | planned |
+| REQ-020 | EP-003 | FT-007, FT-008 | e2e: owner reopens order, sees current state, instructions expire | planned |
 | REQ-021 | EP-003 | FT-007 | unit/integration: 72h timeout | verified |
 | REQ-022 | EP-003 | FT-008 | unit/integration: order lifecycle | planned |
 | REQ-023 | EP-004 | FT-009 | integration: ЮKassa methods | planned |
 | REQ-024 | EP-004 | FT-009 | integration: webhook source of truth | planned |
 | REQ-025 | EP-004 | FT-009 | integration: webhook idempotency | planned |
 | REQ-026 | EP-004 | FT-009 | e2e: return waiting/result state | planned |
-| REQ-027 | EP-004 | FT-010 | integration: email events | planned |
+| REQ-027 | EP-004 | FT-010 | integration: committed payment, deduplication and email delivery | planned |
 | REQ-028 | EP-003 | FT-008 | integration/e2e: admin order visibility | planned |
 | REQ-029 | EP-003 | FT-008 | e2e: operator order surface | planned |
 | REQ-030 | EP-005 | FT-011 | smoke: Windows native local path | verified |

@@ -42,11 +42,9 @@ tariff truth. The initial local configuration is:
 | `city_courier` | 500 | RUB | 2 |
 | `transport_company` | 700 | RUB | 3 |
 
-The backend may adapt the installed Medusa Shipping Options representation into
-the feature contract, but it must not introduce hardcoded runtime fallback
-values or an external carrier calculator. The amount representation and
-rounding follow the installed Medusa money model; initial values are whole RUB
-amounts and have no fractional tariff requirement.
+Native Medusa product prices, cart lines, shipping options, orders and payment collections use **major RUB** (e.g. `123.45` rubles). Project storefront DTOs for prices, tariffs and `manual_transfer.amount` use **integer kopecks** (`12345` for the same sum). Convert once at the API boundary and display two fractional digits for the transfer. Native Admin and the buyer must show the same payable total, including delivery. Values that cannot be represented in kopecks must fail validation.
+
+Before rollout reconcile existing catalog prices, shipping tariffs and saved order/collection totals with the intended RUB prices. Numeric magnitude alone cannot distinguish units. Any production data correction requires its own verified scope. Existing orders without verifiable transfer instructions direct the owner to the shop.
 
 ## Validated Handoff
 

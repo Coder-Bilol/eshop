@@ -89,18 +89,15 @@ Constitution check: passed. The PRD preserves KISS, does not require changing Me
 - FR-014: Checkout must collect delivery city, address, comment, and selected delivery method.
 - FR-015: Checkout must offer delivery methods without external provider integration: pickup, city courier, and transport-company delivery.
 - FR-016: Delivery price must use fixed tariffs by selected delivery method.
-- FR-017: Checkout must collect selected payment method.
+- FR-017: Checkout records `personal_request` for a manual СБП transfer. Once the order is created the buyer sees the shop phone number and exact total including delivery, payable in their banking app.
 
 ### Orders, Inventory, and Payment
 
-Current FT-008 profile: the storefront records the price and personal payment
-request only; native Medusa Admin is the authority for payment confirmation and
-order-status operations. The provider/retry/return/webhook requirements below
-remain deferred FT-009 roadmap scope unless explicitly resumed.
+The manual profile uses native Medusa Admin to record receipt of funds. The buyer can reopen `/orders/:id` after signing in as the order owner. Provider initiation, payment attempts, redirects and webhooks belong to the deferred FT-009 alternative.
 
 - FR-018: The system must create an order before payment with status `pending_payment`.
 - FR-019: Pending-payment orders must reserve inventory.
-- FR-020: Pending-payment orders must allow payment retry.
+- FR-020: During the 72-hour reserve the owner can reopen the same pending order and its saved instructions. Reopening cannot initiate a transfer or create another order. If instructions are unavailable, the buyer contacts the shop.
 - FR-021: Pending-payment orders must expire or cancel automatically after 72 hours if payment is not completed.
 - FR-022: The order lifecycle must support `pending_payment -> paid -> processing -> completed/canceled/refunded`.
 - FR-023: Deferred FT-009 requirement: ЮKassa payment must support cards, СБП, and SberPay.
@@ -110,7 +107,7 @@ remain deferred FT-009 roadmap scope unless explicitly resumed.
 
 ### Notifications and Admin Operations
 
-- FR-027: The system must send email notifications for pending order, successful payment, payment error, and order status change.
+- FR-027: After verified receipt is recorded, the buyer receives a separate payment-confirmation email with the owner-only order link. Repeat events must suppress duplicates. Pending-order and general status notifications remain planned. Provider-error emails belong to a future provider profile.
 - FR-028: Medusa Admin must show contacts, ordered products, delivery data, payment status, order status, total amount, and payment method.
 - FR-029: Operators must be able to use Medusa Admin as the MVP order operations surface.
 
@@ -167,9 +164,9 @@ Key status model:
 8. Buyer enters name, email, required phone, delivery city, address, optional comment, delivery method, and payment method.
 9. The pending order reserves stock for 72 hours. The buyer sees the shop's СБП phone number and the order total including delivery and sends the transfer in their own bank app.
 10. After checking the incoming transfer, the operator marks the order paid in Medusa Admin. The buyer can reopen the authenticated order link to see «Оплачено» and receives a separate confirmation email. For a refund the operator sends the money through their bank and records the result in Admin.
-11. Native Admin cancellation may refund a captured payment and release the native reservation as part of the supported workflow; fulfillment/completion actions update the remaining lifecycle, while refund/return handles completed-order corrections.
+11. Native cancellation can release a reservation and record a refund. Returning money to the buyer requires a separate manual bank transfer by the operator.
 12. A future FT-009 provider profile may add a return page and verified webhook without becoming current FT-008 authority implicitly.
-13. System sends email notifications for pending order, successful payment, payment error, and order status changes.
+13. Email delivery failure leaves the committed payment and the status shown to the owner intact.
 14. Store operator handles the order in Medusa Admin.
 
 ## Integrations / Dependencies
@@ -194,12 +191,12 @@ Operational details still to resolve during design/tasking:
 ## Edge Cases / Failure Handling
 
 - Guest cart and user cart both contain the same variant/SKU: merge and sum quantity.
-- Buyer abandons payment: order remains `pending_payment`, supports retry, and expires/cancels after 72 hours.
+- An unpaid buyer may revisit the order until the 72-hour deadline. On expiry the transfer instructions disappear and the reservation is released by the expiry workflow.
 - Pending-payment timeout elapses: release inventory reservation and transition order to canceled/expired behavior to be finalized in design.
 - Deferred FT-009 edge case: ЮKassa sends duplicate webhook; processing must be idempotent and must not create duplicate orders or invalid transitions.
 - Deferred FT-009 edge case: return page loads before provider webhook arrives;
   show waiting state and do not mark payment successful from return page alone.
-- Payment fails: keep order recoverable for retry while within pending window and send payment error email.
+- In the manual profile a failed bank transfer leaves the order pending. The shop receives no bank failure signal. Provider retry and failure emails require FT-009.
 - Product variant goes out of stock before order creation: prevent checkout for unavailable quantity.
 - Product variant inventory is reserved by pending order: reflect reduced availability according to inventory design.
 - OAuth login occurs during checkout with existing account cart: merge carts before payment.
@@ -215,11 +212,11 @@ Operational details still to resolve during design/tasking:
 - AC-006: Checkout collects required contact and delivery fields, including required phone.
 - AC-007: Delivery methods and fixed tariffs are available without external provider integration.
 - AC-008: Order is created as `pending_payment` before payment and reserves inventory.
-- AC-009: Pending-payment order supports retry and expires/cancels after 72 hours.
+- AC-009: Reopening the owner-only link during the reserve shows the same payment instructions. The order expires/cancels after 72 hours if unpaid.
 - AC-010: Deferred FT-009 acceptance: ЮKassa card, СБП, and SberPay payment path exists.
 - AC-011: Current FT-008 payment/status changes are native-Admin-driven and idempotent; deferred FT-009 webhook changes are tested only when that profile is resumed.
 - AC-012: Return page does not independently mark payment as successful; no return page is required by current FT-008.
-- AC-013: Email notifications are emitted for pending order, successful payment, payment error, and order status change.
+- AC-013: A confirmed manual payment triggers one separate confirmation email per order. Its link requires the order owner's session. Observe actual delivery independently from the order state.
 - AC-014: Medusa Admin displays order contacts, products, delivery data, payment status, order status, total amount, and payment method.
 - AC-015: Windows 10 native local development path starts or verifies required storefront, backend, and local PostgreSQL services without Docker containers.
 - AC-016: MVP scope excludes listed non-goals and does not modify Medusa Core.

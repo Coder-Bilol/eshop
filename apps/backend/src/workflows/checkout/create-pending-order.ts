@@ -38,6 +38,7 @@ import {
   toPendingOrderResult,
 } from "../../checkout/pending-order";
 import { validateCheckoutWorkflow } from "./validate-checkout";
+import { kopecksToRub, rubToKopecks } from "../../money/rub";
 import { readOrderManualTransfer, snapshotManualTransfer, type ManualTransfer } from "../../checkout/manual-transfer";
 import { loadNativeLifecycleOrder } from "../../order-lifecycle/native-order";
 
@@ -247,11 +248,16 @@ const loadOrderPaymentTotalStep = createStep(
       fields: ["id", "total", "currency_code"],
       filters: { id: orderId },
     });
-    const amount = Number(order?.total);
-    if (!order || order.total == null || !Number.isSafeInteger(amount) || amount < 0) {
+    if (!order || order.currency_code?.toLowerCase() !== "rub") {
       throw new PendingOrderError(500, "checkout_order_failed", "The order total is unavailable.");
     }
-    return new StepResponse({ order_id: order.id, amount });
+    try {
+      const amount = kopecksToRub(rubToKopecks(order.total));
+      return new StepResponse({ order_id: order.id, amount });
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+      throw new PendingOrderError(500, "checkout_order_failed", "Invalid RUB order total.");
+    }
   }
 );
 
@@ -349,7 +355,7 @@ export const createPendingOrderWorkflow = createWorkflow(
           shipping_methods: [
             {
               name: input.checkout.delivery_method,
-              amount: checkoutValidation.snapshot.tariff.amount,
+              amount: kopecksToRub(checkoutValidation.snapshot.tariff.amount),
               data: { checkout_delivery_id: input.checkout.delivery_method },
             },
           ],
@@ -443,7 +449,7 @@ export const createPendingOrderWorkflow = createWorkflow(
         initial_metadata: (createOrderInput as any).metadata,
         manual_transfer: transform({ paymentCollections }, ({ paymentCollections }) => {
           const collection = paymentCollections?.[0];
-          return collection ? snapshotManualTransfer(Number(collection.amount), collection.currency_code) : null;
+          return collection ? snapshotManualTransfer(collection.amount, collection.currency_code) : null;
         }),
         reservation_ids: reservationIds,
         managed_line_ids: managedLineIds,

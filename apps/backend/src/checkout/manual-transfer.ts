@@ -1,5 +1,6 @@
 import { nativeLifecycleSnapshot, type NativeLifecycleOrder } from "../order-lifecycle/native-order";
 import { hasCapturedPayment } from "../order-lifecycle/projection";
+import { rubToKopecks } from "../money/rub";
 
 export type ManualTransfer = { phone: string; amount: number; currency_code: "RUB" };
 
@@ -7,11 +8,16 @@ function validPhone(value: unknown): value is string {
   return typeof value === "string" && /^\+7\d{10}$/.test(value);
 }
 
-export function snapshotManualTransfer(amount: number, currency: string): ManualTransfer | null {
+export function snapshotManualTransfer(nativeAmount: unknown, currency: string): ManualTransfer | null {
   const phone = process.env.MANUAL_SBP_PHONE?.trim();
-  if (!validPhone(phone) || currency.toUpperCase() !== "RUB" ||
-      !Number.isSafeInteger(amount) || amount <= 0) return null;
-  return { phone, amount, currency_code: "RUB" };
+  if (!validPhone(phone) || currency.toUpperCase() !== "RUB") return null;
+  try {
+    const amount = rubToKopecks(nativeAmount);
+    return amount > 0 ? { phone, amount, currency_code: "RUB" } : null;
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return null;
+  }
 }
 
 export function readOrderManualTransfer(order: NativeLifecycleOrder, now = new Date()): ManualTransfer | null {
@@ -25,11 +31,16 @@ export function readOrderManualTransfer(order: NativeLifecycleOrder, now = new D
   const { phone, amount, currency_code } = saved as Partial<ManualTransfer>;
   if (!validPhone(phone) || typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
       currency_code !== "RUB" || order.currency_code.toUpperCase() !== currency_code ||
-      Number(order.total) !== amount || order.payment_collections?.length !== 1) return null;
+      order.payment_collections?.length !== 1) return null;
 
   const [collection] = order.payment_collections;
-  if (collection.status !== "not_paid" || collection.currency_code?.toUpperCase() !== currency_code ||
-      Number(collection.amount) !== amount) return null;
+  if (collection.status !== "not_paid" || collection.currency_code?.toUpperCase() !== currency_code) return null;
+  try {
+    if (rubToKopecks(order.total) !== amount || rubToKopecks(collection.amount) !== amount) return null;
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return null;
+  }
   const current = nativeLifecycleSnapshot(order);
   if (current.fulfillment_id || current.payment_collections?.some(hasCapturedPayment)) return null;
   return { phone, amount, currency_code };

@@ -2,6 +2,7 @@ import {
   ContainerRegistrationKeys,
   LINKS,
 } from "@medusajs/framework/utils";
+import { rubToKopecks } from "../money/rub";
 
 export type DeliveryMoney = {
   amount: number;
@@ -65,16 +66,12 @@ export function projectShippingOptionTariff(
 
   if (rubPrices.length !== 1) return null;
 
-  const amount = rubPrices[0].amount;
-  if (
-    typeof amount !== "number" ||
-    !Number.isSafeInteger(amount) ||
-    amount < 0
-  ) {
+  try {
+    return { amount: rubToKopecks(rubPrices[0].amount), currency_code: "RUB" };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
     return null;
   }
-
-  return { amount, currency_code: "RUB" };
 }
 
 function hasPriceRules(rules: unknown) {
