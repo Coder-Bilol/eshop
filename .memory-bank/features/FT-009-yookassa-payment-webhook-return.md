@@ -9,7 +9,7 @@ payment_profile: deferred_optional
 ## Current MVP Boundary
 
 FT-009 is not a dependency of the current FT-008 implementation. The active MVP
-uses personal/offline payment and native Medusa Admin `Mark as paid`; the
+uses a manual СБП transfer to the shop's phone number and native Medusa Admin `Mark as paid`; the
 storefront makes no YooKassa request. When this feature is resumed, it must be
 designed as a separate optional provider profile with an explicit handoff to
 FT-008 and must not silently replace the Admin-only payment authority.

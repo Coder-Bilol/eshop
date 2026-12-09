@@ -2,6 +2,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils";
 import type { SubscriberArgs } from "@medusajs/framework/subscribers";
 
 import { runApplyOrderLifecycleTransition } from "../workflows/order-lifecycle/apply-order-lifecycle-transition";
+import { sendPaymentConfirmation } from "../order-lifecycle/payment-confirmation";
 
 const EVENT_TO_LIFECYCLE = {
   "payment.captured": "payment_marked_paid",
@@ -58,4 +59,7 @@ export default async function orderLifecycleSubscriber({
   // Installed local event-bus dispatch does not await listeners in the native
   // mutation. Await projection here so failures reach the subscriber boundary.
   await runApplyOrderLifecycleTransition(container, { event: transition });
+  if (eventName === "payment.captured" && process.env.EMAIL_PROVIDER === "sendgrid") {
+    await sendPaymentConfirmation(container, orderId);
+  }
 }

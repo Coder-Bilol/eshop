@@ -12,6 +12,7 @@ const suites = {
   "checkout-auth-gate": path.join(__dirname, "checkout-auth-gate.test.cjs"),
   "checkout-form": path.join(__dirname, "checkout-form.test.cjs"),
   "checkout-state": path.join(__dirname, "checkout-state.test.cjs"),
+  "pending-order": path.join(__dirname, "pending-order.test.cjs"),
   "product-detail": path.join(__dirname, "product-detail.test.cjs"),
   "wishlist-client": path.join(__dirname, "wishlist-client.test.cjs"),
   "wishlist-state": path.join(__dirname, "wishlist-state.test.cjs"),

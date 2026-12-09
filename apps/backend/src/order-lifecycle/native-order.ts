@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types";
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils";
 
 import { hasCapturedPayment, isCumulativeFullRefund } from "./projection";
-import type { LifecycleMetadata, NativeLifecycleSnapshot, NativePaymentEvidence } from "./types";
+import type { LifecycleMetadata, MoneyLike, NativeLifecycleSnapshot, NativePaymentEvidence } from "./types";
 
 export type LifecycleOperation = "payment" | "cancel" | "fulfillment" | "complete" | "refund" | "metadata";
 
@@ -11,24 +11,28 @@ export type NativeLifecycleOrder = {
   id: string;
   status: string;
   currency_code: string;
+  customer_id?: string | null;
+  total?: MoneyLike;
   metadata?: LifecycleMetadata | null;
   items?: { id: string }[];
-  payment_collections?: (NativePaymentEvidence & { payments?: NativePayment[] })[];
+  payment_collections?: (NativePaymentEvidence & { amount?: MoneyLike; payments?: NativePayment[] })[];
   fulfillments?: { id: string; canceled_at?: string | Date | null }[];
 };
 
 /** Cross-module relations must be read through Query, not Order Module ORM relations. */
 export async function loadNativeLifecycleOrder(
   container: MedusaContainer,
-  orderId: string
+  orderId: string,
+  customerId?: string
 ): Promise<NativeLifecycleOrder> {
   const query = container.resolve<any>(ContainerRegistrationKeys.QUERY);
   const { data } = await query.graph({
     entity: "order",
-    filters: { id: orderId },
+    filters: { id: orderId, ...(customerId !== undefined && { customer_id: customerId }) },
     fields: [
-      "id", "status", "currency_code", "metadata", "items.id",
+      "id", "status", "currency_code", "customer_id", "total", "metadata", "items.id",
       "payment_collections.id", "payment_collections.status",
+      "payment_collections.amount", "payment_collections.currency_code",
       "payment_collections.captured_amount", "payment_collections.refunded_amount",
       "payment_collections.payments.id", "payment_collections.payments.currency_code",
       "payment_collections.payments.payment_collection_id",
@@ -40,7 +44,7 @@ export async function loadNativeLifecycleOrder(
     ],
   });
   const order = data?.[0];
-  if (!order || order.id !== orderId) {
+  if (!order || order.id !== orderId || (customerId !== undefined && order.customer_id !== customerId)) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "The authoritative lifecycle order was not found.");
   }
   return order;
@@ -77,13 +81,7 @@ export function nativeLifecycleSnapshot(order: NativeLifecycleOrder): NativeLife
   };
 }
 
-/** Only committed native evidence can authorize a mutation when projection is delayed. */
-export function assertNativeLifecyclePrecondition(
-  order: NativeLifecycleOrder,
-  operation: LifecycleOperation,
-  now = new Date()
-): void {
-  if (operation === "metadata") return;
+export function readNativeLifecycleState(order: NativeLifecycleOrder) {
   const snapshot = nativeLifecycleSnapshot(order);
   const metadata = order.metadata ?? {};
   const payments = snapshot.payment_collections ?? [];
@@ -103,7 +101,18 @@ export function assertNativeLifecyclePrecondition(
           : captured
             ? "paid"
             : "pending_payment";
-  const deadline = metadata.pending_payment_expires_at;
+  return { state, activeFulfillment, expired } as const;
+}
+
+/** Only committed native evidence can authorize a mutation when projection is delayed. */
+export function assertNativeLifecyclePrecondition(
+  order: NativeLifecycleOrder,
+  operation: LifecycleOperation,
+  now = new Date()
+): void {
+  if (operation === "metadata") return;
+  const { state, activeFulfillment } = readNativeLifecycleState(order);
+  const deadline = order.metadata?.pending_payment_expires_at;
   const pastDeadline = typeof deadline === "string" &&
     (!Number.isFinite(Date.parse(deadline)) || Date.parse(deadline) <= now.getTime());
   const allowed = order.status === "pending" || order.status === "completed";

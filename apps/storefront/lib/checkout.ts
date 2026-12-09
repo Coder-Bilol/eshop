@@ -17,7 +17,7 @@ export const DELIVERY_METHOD_LABELS: Record<DeliveryMethodId, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethodId, string> = {
-  personal_request: "Personal payment request",
+  personal_request: "Перевод по СБП в приложении банка",
 };
 
 export type CheckoutFormValues = {
@@ -65,6 +65,14 @@ export type PendingOrderResult = {
   status: "pending_payment";
   expires_at: string;
   payment_id: PaymentMethodId;
+  manual_transfer: ManualTransfer | null;
+};
+
+export type ManualTransfer = {
+  phone: string;
+  /** Amount in kopecks as recorded on the order. */
+  amount: number;
+  currency_code: "RUB";
 };
 
 export type CheckoutField =
@@ -385,7 +393,25 @@ function readPendingOrderResult(payload: unknown): PendingOrderResult | null {
     status: "pending_payment",
     expires_at: expiresAt,
     payment_id: paymentId,
+    manual_transfer: readManualTransfer(payload.manual_transfer),
   };
+}
+
+export function readManualTransfer(value: unknown): ManualTransfer | null {
+  if (!isRecord(value)) return null;
+  const { phone, amount, currency_code } = value;
+  if (
+    typeof phone !== "string" || !/^\+7\d{10}$/.test(phone) ||
+    typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0 ||
+    currency_code !== "RUB"
+  ) return null;
+  return { phone, amount, currency_code };
+}
+
+export function formatTransferAmount(amount: number) {
+  const kopecks = amount % 100;
+  const rubles = (amount - kopecks) / 100;
+  return `${rubles.toLocaleString("ru-RU")},${String(kopecks).padStart(2, "0")} ₽`;
 }
 
 function readTariff(value: unknown): DeliveryTariff | null {

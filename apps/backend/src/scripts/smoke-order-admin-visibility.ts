@@ -81,6 +81,7 @@ async function checkControlledOrders() {
     checkout_request_fingerprint: "synthetic", checkout_delivery_method: "courier",
     checkout_payment_method: "personal_request", checkout_customer_comment: "Synthetic",
     checkout_managed_line_count: 1,
+    checkout_manual_transfer: { phone: "+70000000001", amount: 125_000, currency_code: "RUB" },
     checkout_reservation_item_ids: ["resitem_synthetic"],
     checkout_reservation_line_ids: ["ordli_synthetic"],
     checkout_expiry_origin: "ft-007", checkout_expiry_reason: "payment_timeout",

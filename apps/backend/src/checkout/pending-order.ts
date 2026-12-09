@@ -8,6 +8,7 @@ import type {
 } from "@medusajs/framework/types";
 
 import type { StoreCheckoutInput } from "./validation";
+import type { ManualTransfer } from "./manual-transfer";
 
 export const PENDING_ORDER_TTL_HOURS = 72;
 export const PENDING_ORDER_CREATED_BY = "ft-007:create-pending-order";
@@ -60,6 +61,7 @@ export type PendingOrderResult = {
   expires_at: string;
   payment_id: StoreCheckoutInput["payment_method"];
   replayed: boolean;
+  manual_transfer: ManualTransfer | null;
 };
 
 export type PendingOrderCartLine = {
@@ -334,7 +336,8 @@ export function orderMetadata(input: {
 export function toPendingOrderResult(
   order: OrderDTO,
   paymentId: StoreCheckoutInput["payment_method"],
-  replayed: boolean
+  replayed: boolean,
+  manualTransfer: ManualTransfer | null
 ): PendingOrderResult {
   const metadata = isRecord(order.metadata) ? order.metadata : {};
   const expiresAt = metadata.pending_payment_expires_at;
@@ -351,6 +354,7 @@ export function toPendingOrderResult(
     status: "pending_payment",
     expires_at: expiresAt,
     payment_id: paymentId,
+    manual_transfer: manualTransfer,
     replayed,
   };
 }

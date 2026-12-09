@@ -49,9 +49,14 @@ HTTP `201`:
   "order_id": "order_opaque_id",
   "status": "pending_payment",
   "expires_at": "2026-08-19T12:00:00.000Z",
-  "payment_id": "personal_request"
+  "payment_id": "personal_request",
+  "manual_transfer": null
 }
 ```
+
+`manual_transfer` contains the shop phone number, the positive integer total in kopecks and `currency_code: "RUB"` while the saved transfer instructions are valid. A null value covers older orders, missing configuration and unavailable instructions. Replays use the order's saved instructions. The client cannot submit or modify the amount or recipient phone.
+
+An authenticated buyer can read `GET /store/checkout/orders/:id` from their permanent storefront link `/orders/:id`. The handler scopes the lookup to the current customer, returns 404 for an unavailable order and disables caching. After an operator confirms receipt, the page displays «Оплачено». A subsequent fulfillment, cancellation or refund displays its own lifecycle state.
 
 `status` is the logical product state. The native Medusa order status remains
 `pending` and is not exposed as a substitute for the product state.

@@ -30,7 +30,7 @@ planned pending downstream acceptance and feature-level semantic review.
 - Authenticated customer submits contact and delivery data; the storefront only
   calculates and records the order price and the request for personal payment.
 - The storefront does not initiate, redirect to, or confirm an online payment.
-- The operator contacts the customer personally and uses the native Medusa Admin
+- The buyer transfers the displayed total to the shop phone number via СБП in their banking app. After reconciling the incoming transfer the operator uses the native Medusa Admin
   order detail to mark the native payment collection as paid or to cancel the
   order when native cancellation rules allow it.
 - The operator uses Medusa Admin as the only MVP surface for order status

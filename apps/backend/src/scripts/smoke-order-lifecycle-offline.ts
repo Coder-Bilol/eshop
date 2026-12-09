@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { assertNativeLifecyclePrecondition, loadNativeLifecycleOrder, nativeLifecycleSnapshot, type NativeLifecycleOrder } from "../order-lifecycle/native-order";
 import { projectOrderLifecycle } from "../order-lifecycle/projection";
+import { readOrderManualTransfer, snapshotManualTransfer } from "../checkout/manual-transfer";
 
 async function main() {
   const order: NativeLifecycleOrder = {
@@ -29,6 +30,36 @@ async function main() {
   assert.equal(requested.entity, "order");
   assert(requested.fields.includes("payment_collections.payments.captured_at"));
   assert(!requested.fields.includes("payment_collections.payments.status"));
+  const originalPhone = process.env.MANUAL_SBP_PHONE;
+  try {
+    delete process.env.MANUAL_SBP_PHONE;
+    assert.equal(snapshotManualTransfer(125_000, "rub"), null);
+    process.env.MANUAL_SBP_PHONE = "+70000000001";
+    assert.equal(snapshotManualTransfer(0, "rub"), null);
+    assert.equal(snapshotManualTransfer(125_000, "usd"), null);
+    const saved = snapshotManualTransfer(125_000, "rub");
+    assert.deepEqual(saved, { phone: "+70000000001", amount: 125_000, currency_code: "RUB" });
+    const unpaid: NativeLifecycleOrder = {
+      ...order, total: 125_000,
+      metadata: { ...order.metadata, checkout_payment_method: "personal_request", checkout_manual_transfer: saved },
+      payment_collections: [{ status: "not_paid", currency_code: "rub", amount: 125_000 }],
+    };
+    process.env.MANUAL_SBP_PHONE = "+70000000002";
+    assert.deepEqual(readOrderManualTransfer(unpaid), saved);
+    assert.equal(readOrderManualTransfer(unpaid, new Date("2099-01-01")), null);
+    assert.equal(readOrderManualTransfer({ ...unpaid, metadata: order.metadata }), null);
+    assert.equal(readOrderManualTransfer({ ...unpaid, total: 99 }), null);
+    assert.equal(readOrderManualTransfer({ ...unpaid, status: "canceled" }), null);
+    assert.equal(readOrderManualTransfer({ ...unpaid, metadata: { ...unpaid.metadata, checkout_state: "paid" } }), null);
+    assert.equal(readOrderManualTransfer({ ...unpaid, payment_collections: [{
+      ...unpaid.payment_collections![0], payments: [{ captured_at: new Date() }],
+    }] }), null);
+    await assert.rejects(loadNativeLifecycleOrder(container, order.id, "another_customer"));
+    assert.deepEqual(requested.filters, { id: order.id, customer_id: "another_customer" });
+  } finally {
+    if (originalPhone === undefined) delete process.env.MANUAL_SBP_PHONE;
+    else process.env.MANUAL_SBP_PHONE = originalPhone;
+  }
   console.log(JSON.stringify({ status: "ok", sourceBoundary: "project-lifecycle-with-controlled-native-records", runtimeVerified: false }));
 }
 void main().catch((error) => { console.error(error); process.exitCode = 1; });

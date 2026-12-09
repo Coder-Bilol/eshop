@@ -49,7 +49,7 @@ source_of_truth:
 ## Current MVP Payment Profile
 
 REQ-017 and the FT-008 lifecycle/Admin slice are currently manual/offline: the
-storefront records a personal payment request and calculates the order price;
+storefront shows the shop's СБП phone number and the server-calculated payable total. The buyer makes the transfer in their own banking app. Their authenticated order page displays the status and the shop emails a confirmation after the operator records receipt;
 only the native Medusa Admin can mark the native payment collection paid or
 change order status in this slice. No online provider, redirect, or webhook is
 required for FT-008. REQ-020 and REQ-023 through REQ-026 remain deferred FT-009

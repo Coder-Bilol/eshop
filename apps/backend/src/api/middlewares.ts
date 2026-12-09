@@ -29,6 +29,7 @@ const PROTECTED_WORKFLOW_METADATA_KEYS = [
   "checkout_payment_method",
   "checkout_customer_comment",
   "checkout_managed_line_count",
+  "checkout_manual_transfer",
   "checkout_reservation_item_ids",
   "checkout_reservation_line_ids",
   "checkout_expiry_origin",
@@ -255,6 +256,11 @@ export default defineMiddlewares({
     {
       method: ["POST"],
       matcher: "/store/checkout/order",
+      middlewares: [checkoutAuthentication],
+    },
+    {
+      method: ["GET"],
+      matcher: "/store/checkout/orders/:id",
       middlewares: [checkoutAuthentication],
     },
     {

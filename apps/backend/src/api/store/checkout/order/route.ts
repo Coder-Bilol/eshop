@@ -54,6 +54,7 @@ export async function POST(
       status: result.status,
       expires_at: result.expires_at,
       payment_id: result.payment_id,
+      manual_transfer: result.manual_transfer,
     });
   } catch (error) {
     sendPendingOrderError(res, error);

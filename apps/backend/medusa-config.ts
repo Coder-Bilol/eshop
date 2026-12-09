@@ -82,6 +82,14 @@ const mediaBackendUrl =
   environment === "production"
     ? requiredProviderEnv("MEDUSA_FILE_URL", "Medusa Local File")
     : process.env.MEDUSA_FILE_URL?.trim() || "http://localhost:9000/static";
+const sendPaymentEmail = process.env.EMAIL_PROVIDER === "sendgrid";
+if (sendPaymentEmail) {
+  const origin = requiredProviderEnv("ORDER_STOREFRONT_ORIGIN", "payment email");
+  const url = new URL(origin);
+  if (url.origin !== origin || url.protocol !== "https:") {
+    throw new Error("ORDER_STOREFRONT_ORIGIN must be an HTTPS origin.");
+  }
+}
 const secureCookies =
   environment !== "development" ||
   [storeCors, adminCors, authCors].some((cors) =>
@@ -177,6 +185,20 @@ module.exports = defineConfig({
     },
   },
   modules: [
+    ...(sendPaymentEmail ? [{
+      resolve: "@medusajs/medusa/notification",
+      options: {
+        providers: [{
+          resolve: "@medusajs/medusa/notification-sendgrid",
+          id: "sendgrid",
+          options: {
+            channels: ["email"],
+            api_key: requiredProviderEnv("SENDGRID_API_KEY", "SendGrid"),
+            from: requiredProviderEnv("EMAIL_FROM", "SendGrid"),
+          },
+        }],
+      },
+    }] : []),
     {
       resolve: "@medusajs/medusa/locking",
       options: {

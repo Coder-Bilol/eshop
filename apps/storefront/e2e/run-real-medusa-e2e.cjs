@@ -304,6 +304,7 @@ async function main() {
         await safeFailureState
           .screenshot({
             path: path.join(outputDir, "pending-order-failure.png"),
+            mask: [safeFailureState.locator("dd")],
           })
           .catch(() => {});
       }
@@ -1197,7 +1198,7 @@ async function verifyPendingOrder(
     await submitCheckoutFromBrowser(page, "pickup", "personal_request", /0/);
 
     const firstResponsePromise = waitForPendingOrderResponse(page);
-    await page.getByRole("button", { name: "Create pending order" }).click();
+    await page.getByRole("button", { name: "Оформить заказ" }).click();
     const firstResponse = await firstResponsePromise;
     assert.equal(firstResponse.status(), 201);
     const firstBody = await firstResponse.json();
@@ -1215,11 +1216,14 @@ async function verifyPendingOrder(
     const pendingPanel = page.locator('[data-pending-order-state="created"]');
     await visible(pendingPanel);
     assert.equal(await pendingPanel.getAttribute("data-order-id"), firstBody.order_id);
-    await visible(
-      pendingPanel.getByText(
-        "Payment has not been confirmed and no payment provider was called."
-      )
-    );
+    await visible(pendingPanel.getByText("Заказ оформлен", { exact: true }));
+    assert.equal(await pendingPanel.getByRole("link", { name: "Статус заказа" }).getAttribute("href"),
+      "/orders/" + encodeURIComponent(firstBody.order_id));
+    if (firstBody.manual_transfer) {
+      await visible(pendingPanel.getByText(firstBody.manual_transfer.phone, { exact: true }));
+    } else {
+      await visible(pendingPanel.getByText(/Запросите у магазина реквизиты/));
+    }
     assert.equal(pendingRequests.length, 1);
     assert.match(
       pendingRequests[0].idempotencyKey || "",
@@ -1239,7 +1243,7 @@ async function verifyPendingOrder(
 
     const replayResponsePromise = waitForPendingOrderResponse(page);
     await page
-      .getByRole("button", { name: "Retry pending-order handoff" })
+      .getByRole("button", { name: "Повторить запрос заказа" })
       .click();
     const replayResponse = await replayResponsePromise;
     assert.equal(replayResponse.status(), 200);
@@ -1258,7 +1262,7 @@ async function verifyPendingOrder(
       fixtures,
       "browser-verify"
     );
-    const screenshot = await pendingPanel.screenshot();
+    const screenshot = await pendingPanel.screenshot({ mask: [pendingPanel.locator("dd")] });
     const expiryVerification = runPendingOrderAcceptancePhase(
       fixtures,
       "browser-expire"
@@ -1266,7 +1270,7 @@ async function verifyPendingOrder(
 
     const expiredRetryResponsePromise = waitForPendingOrderResponse(page);
     await page
-      .getByRole("button", { name: "Retry pending-order handoff" })
+      .getByRole("button", { name: "Повторить запрос заказа" })
       .click();
     const expiredRetryResponse = await expiredRetryResponsePromise;
     assert.equal(expiredRetryResponse.status(), 409);

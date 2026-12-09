@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { formatCatalogMoney } from "../lib/catalog";
 import {
   CheckoutClientError,
@@ -16,6 +17,7 @@ import {
   type StoreCheckoutClient,
 } from "../lib/checkout";
 import { readCartReference } from "../lib/cart";
+import { OrderTransferInstructions } from "./order-transfer-instructions";
 import {
   createCheckoutStateController,
   type CheckoutState,
@@ -239,7 +241,7 @@ export function CheckoutForm({ client }: CheckoutFormProps) {
         </fieldset>
 
         <fieldset className="catalogFilters" disabled={busy}>
-          <legend>Payment method</legend>
+          <legend>Способ оплаты</legend>
           <div className="optionValues">
             {PAYMENT_METHOD_IDS.map((method) => (
               <label className="optionValue" key={method} data-payment-option={method}>
@@ -255,7 +257,7 @@ export function CheckoutForm({ client }: CheckoutFormProps) {
             ))}
           </div>
           {state.error?.fields.payment_method ? (
-            <p role="alert">Select a supported payment method.</p>
+            <p role="alert">Выберите способ оплаты.</p>
           ) : null}
         </fieldset>
 
@@ -292,19 +294,17 @@ function CheckoutStateMessage({
         data-pending-order-state="created"
         data-order-id={pendingOrder.order_id}
       >
-        <strong>Pending order ready</strong>
-        <p>
-          Order <code>{pendingOrder.order_id}</code> is reserved until{" "}
-          <time dateTime={pendingOrder.expires_at}>{pendingOrder.expires_at}</time>.
-        </p>
-        <p>Payment has not been confirmed and no payment provider was called.</p>
+        <strong>Заказ оформлен</strong>
+        <p>Номер заказа — <code>{pendingOrder.order_id}</code>.</p>
+        <OrderTransferInstructions transfer={pendingOrder.manual_transfer} expiresAt={pendingOrder.expires_at} />
+        <p><Link href={`/orders/${encodeURIComponent(pendingOrder.order_id)}`}>Статус заказа</Link></p>
         <button
           className="addToCartButton"
           type="button"
           disabled={pendingOrderSubmitting}
           onClick={onSubmitPendingOrder}
         >
-          {pendingOrderSubmitting ? "Retrying handoff..." : "Retry pending-order handoff"}
+          {pendingOrderSubmitting ? "Отправляем запрос…" : "Повторить запрос заказа"}
         </button>
       </section>
     );
@@ -313,7 +313,7 @@ function CheckoutStateMessage({
   if (pendingOrderError && state.status === "checkout_validated") {
     return (
       <section className="handoffFailure" role="alert" data-pending-order-error="true">
-        <strong>Pending order handoff failed</strong>
+        <strong>Не удалось получить подтверждение заказа</strong>
         <p>{pendingOrderError}</p>
         <button
           className="addToCartButton"
@@ -321,7 +321,7 @@ function CheckoutStateMessage({
           disabled={pendingOrderSubmitting}
           onClick={onSubmitPendingOrder}
         >
-          {pendingOrderSubmitting ? "Retrying handoff..." : "Retry pending-order handoff"}
+          {pendingOrderSubmitting ? "Отправляем запрос…" : "Повторить запрос заказа"}
         </button>
       </section>
     );
@@ -341,7 +341,7 @@ function CheckoutStateMessage({
           disabled={pendingOrderSubmitting}
           onClick={onSubmitPendingOrder}
         >
-          {pendingOrderSubmitting ? "Creating pending order..." : "Create pending order"}
+          {pendingOrderSubmitting ? "Оформляем заказ…" : "Оформить заказ"}
         </button>
       </section>
     );

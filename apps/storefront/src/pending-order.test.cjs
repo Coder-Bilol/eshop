@@ -2,8 +2,11 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const ts = require("typescript");
+const { createElement } = require("react");
+const { renderToStaticMarkup } = require("react-dom/server");
 
 require.extensions[".ts"] = compileTypeScript;
+require.extensions[".tsx"] = compileTypeScript;
 
 function compileTypeScript(module, filename) {
   const source = fs.readFileSync(filename, "utf8");
@@ -13,6 +16,7 @@ function compileTypeScript(module, filename) {
       module: ts.ModuleKind.CommonJS,
       moduleResolution: ts.ModuleResolutionKind.NodeJs,
       target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
     },
     fileName: filename,
   });
@@ -22,10 +26,14 @@ function compileTypeScript(module, filename) {
 const {
   CheckoutClientError,
   createStoreCheckoutClient,
+  formatTransferAmount,
+  readManualTransfer,
 } = require("../lib/checkout.ts");
+const { OrderTransferInstructions } = require("../components/order-transfer-instructions.tsx");
 
 async function run() {
   verifySourceContract();
+  verifyTransferInstructions();
   await verifyPendingOrderTransportAndRetryKey();
   await verifySanitizedPendingOrderError();
 
@@ -40,6 +48,8 @@ async function run() {
           "same key can be reused for a same-order retry without client-authoritative totals",
           "pending-order errors are reduced to stable sanitized client messages",
           "the browser handoff does not claim payment success or call a provider",
+          "SBP instructions use the recorded phone, exact kopecks and reserve deadline",
+          "expired or incomplete instructions never expose transfer details",
         ],
       },
       null,
@@ -55,8 +65,8 @@ function verifySourceContract() {
   assert.match(form, /data-checkout-auth-state="authenticated_ready"/);
   assert.match(form, /data-pending-order-state="created"/);
   assert.match(form, /data-pending-order-error="true"/);
-  assert.match(form, /Create pending order/);
-  assert.match(form, /Retry pending-order handoff/);
+  assert.match(form, /Оформить заказ/);
+  assert.match(form, /Повторить запрос заказа/);
   assert.match(form, /catch \(error\) \{[\s\S]*setPendingOrder\(null\)/);
   assert.match(form, /readCartReference/);
   assert.match(form, /randomUUID/);
@@ -77,6 +87,36 @@ function verifySourceContract() {
     assert.equal(form.includes(forbidden), false, `form contains ${forbidden}`);
     assert.equal(client.includes(forbidden), false, `client contains ${forbidden}`);
   }
+}
+
+function verifyTransferInstructions() {
+  const transfer = { phone: "+70000000000", amount: 20105, currency_code: "RUB" };
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const render = (value, expiry = expiresAt) => renderToStaticMarkup(
+    createElement(OrderTransferInstructions, { transfer: readManualTransfer(value), expiresAt: expiry })
+  );
+  const valid = render(transfer);
+  assert.match(valid, /201,05\s₽/);
+  assert.match(valid, /\+70000000000/);
+  assert.match(valid, /приложении банка/);
+  assert.match(valid, /МСК/);
+  assert.match(valid, /Магазин подтвердит оплату после поступления денег/);
+  assert.match(formatTransferAmount(1), /^0,01\s₽$/);
+  assert.match(formatTransferAmount(9900), /^99,00\s₽$/);
+
+  for (const invalid of [
+    null, undefined, {}, { phone: transfer.phone }, { amount: 20105, currency_code: "RUB" },
+    { ...transfer, phone: "000" }, { ...transfer, currency_code: "USD" },
+    { ...transfer, amount: "20105" }, { ...transfer, amount: 201.05 },
+    { ...transfer, amount: 0 }, { ...transfer, amount: -1 }, { ...transfer, amount: Infinity },
+  ]) {
+    const fallback = render(invalid);
+    assert.match(fallback, /Запросите у магазина реквизиты/);
+    assert.doesNotMatch(fallback, /Телефон для перевода|Сумма к переводу|\+70000000000/);
+  }
+  const expired = render(transfer, new Date(Date.now() - 60_000).toISOString());
+  assert.match(expired, /Срок перевода истёк/);
+  assert.doesNotMatch(expired, /Телефон для перевода|Сумма к переводу/);
 }
 
 async function verifyPendingOrderTransportAndRetryKey() {
@@ -104,6 +144,9 @@ async function verifyPendingOrderTransportAndRetryKey() {
         status: "pending_payment",
         expires_at: "2026-08-23T12:00:00.000Z",
         payment_id: "personal_request",
+        ...(calls.length === 2 ? {
+          manual_transfer: { phone: "+70000000000", amount: 20105, currency_code: "RUB" },
+        } : {}),
       }, 201);
     },
   });
@@ -144,6 +187,8 @@ async function verifyPendingOrderTransportAndRetryKey() {
   );
 
   assert.equal(first.order_id, "order_synthetic");
+  assert.deepEqual(first.manual_transfer, { phone: "+70000000000", amount: 20105, currency_code: "RUB" });
+  assert.equal(replay.manual_transfer, null);
   assert.equal(replay.order_id, first.order_id);
   const pendingCalls = calls.filter((call) =>
     new URL(call.url).pathname.endsWith("/checkout/order")

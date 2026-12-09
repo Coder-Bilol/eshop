@@ -38,6 +38,8 @@ import {
   toPendingOrderResult,
 } from "../../checkout/pending-order";
 import { validateCheckoutWorkflow } from "./validate-checkout";
+import { readOrderManualTransfer, snapshotManualTransfer, type ManualTransfer } from "../../checkout/manual-transfer";
+import { loadNativeLifecycleOrder } from "../../order-lifecycle/native-order";
 
 type GraphQuery = {
   graph: (input: Record<string, unknown>) => Promise<{ data: any[] }>;
@@ -235,12 +237,31 @@ const annotateReservationItemsStep = createStep(
   }
 );
 
+const loadOrderPaymentTotalStep = createStep(
+  "load-pending-order-payment-total",
+  async (orderId: string, { container }) => {
+    // Medusa's createOrderWorkflow result does not always contain computed totals.
+    const query = container.resolve(ContainerRegistrationKeys.QUERY);
+    const { data: [order] } = await query.graph({
+      entity: "order",
+      fields: ["id", "total", "currency_code"],
+      filters: { id: orderId },
+    });
+    const amount = Number(order?.total);
+    if (!order || order.total == null || !Number.isSafeInteger(amount) || amount < 0) {
+      throw new PendingOrderError(500, "checkout_order_failed", "The order total is unavailable.");
+    }
+    return new StepResponse({ order_id: order.id, amount });
+  }
+);
+
 const persistPendingOrderMetadataStep = createStep(
   "ft-007-persist-pending-order-metadata",
   async (
     input: {
       order: OrderDTO;
       initial_metadata: Record<string, unknown>;
+      manual_transfer: ManualTransfer | null;
       reservation_ids: string[];
       managed_line_ids: string[];
     },
@@ -250,11 +271,22 @@ const persistPendingOrderMetadataStep = createStep(
     const order = await orderModule.updateOrders(input.order.id, {
       metadata: {
         ...input.initial_metadata,
+        checkout_manual_transfer: input.manual_transfer,
         checkout_reservation_item_ids: input.reservation_ids,
         checkout_reservation_line_ids: input.managed_line_ids,
       },
     });
     return new StepResponse(order);
+  }
+);
+
+const pendingOrderResultStep = createStep(
+  "read-pending-order-result",
+  async (input: { order: OrderDTO; payment_id: PendingOrderInput["checkout"]["payment_method"]; replayed: boolean }, { container }) => {
+    const manualTransfer = input.order.metadata?.checkout_manual_transfer
+      ? readOrderManualTransfer(await loadNativeLifecycleOrder(container, input.order.id))
+      : null;
+    return new StepResponse(toPendingOrderResult(input.order, input.payment_id, input.replayed, manualTransfer));
   }
 );
 
@@ -334,27 +366,15 @@ export const createPendingOrderWorkflow = createWorkflow(
       createOrderWorkflow.runAsStep({ input: createOrderInput as any })
     );
 
-    const paymentCollectionInput = transform(
-      { createdOrder },
-      ({ createdOrder }) => ({
-        order_id: createdOrder!.id,
-        amount: Number(
-          (createdOrder as any).total ??
-            (createdOrder as any).summary?.total ??
-            0
-        ),
-      })
-    );
-    when(
+    const paymentCollections = when(
       "ft-008-create-system-payment-collection",
       { preparation, createdOrder },
       ({ preparation, createdOrder }) =>
         !preparation.existing_order && !!createdOrder
-    ).then(() =>
-      createOrderPaymentCollectionWorkflow.runAsStep({
-        input: paymentCollectionInput,
-      })
-    );
+    ).then(() => {
+      const totals = loadOrderPaymentTotalStep(createdOrder!.id);
+      return createOrderPaymentCollectionWorkflow.runAsStep({ input: totals });
+    });
 
     const reservationInputs = transform(
       { preparation, createdOrder },
@@ -414,13 +434,17 @@ export const createPendingOrderWorkflow = createWorkflow(
 
     const finalizedOrder = when(
       "ft-007-finalize-pending-order",
-      { preparation, createdOrder, annotated, reservationIds, managedLineIds, createOrderInput },
+      { preparation, createdOrder, paymentCollections, annotated, reservationIds, managedLineIds, createOrderInput },
       ({ preparation, createdOrder }) =>
         !preparation.existing_order && !!createdOrder
     ).then(() =>
       persistPendingOrderMetadataStep({
         order: createdOrder!,
         initial_metadata: (createOrderInput as any).metadata,
+        manual_transfer: transform({ paymentCollections }, ({ paymentCollections }) => {
+          const collection = paymentCollections?.[0];
+          return collection ? snapshotManualTransfer(Number(collection.amount), collection.currency_code) : null;
+        }),
         reservation_ids: reservationIds,
         managed_line_ids: managedLineIds,
       })
@@ -428,23 +452,14 @@ export const createPendingOrderWorkflow = createWorkflow(
 
     releaseLockStep({ key: lockKey });
 
-    return new WorkflowResponse(
-      transform(
-        { finalizedOrder, input, preparation },
-        ({ finalizedOrder, input, preparation }) =>
-          preparation.existing_order
-            ? toPendingOrderResult(
-                preparation.existing_order,
-                input.checkout.payment_method,
-                true
-              )
-            : toPendingOrderResult(
-                finalizedOrder!,
-                input.checkout.payment_method,
-                false
-              )
-      )
-    );
+    return new WorkflowResponse(pendingOrderResultStep(transform(
+      { finalizedOrder, input, preparation },
+      ({ finalizedOrder, input, preparation }) => ({
+        order: preparation.existing_order ?? finalizedOrder!,
+        payment_id: input.checkout.payment_method,
+        replayed: Boolean(preparation.existing_order),
+      })
+    )));
   }
 );
 
