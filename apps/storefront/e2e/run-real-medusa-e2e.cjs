@@ -432,9 +432,11 @@ async function verifyCatalog(page, publishableKey) {
   );
 
   await page.goto(`${storefrontUrl}/?${baseQuery.toString()}`);
-  await visible(page.getByRole("heading", { name: "Home goods" }));
+  await visible(page.locator("#collection-title"));
   await browserMatchesCatalog(page, base);
-  await visible(page.getByText("Some optional attributes are not set"));
+  const sparseCard = page.locator("article.productCard").filter({hasText: "Some optional attributes are not set"});
+  await sparseCard.locator("summary").click();
+  await visible(sparseCard.getByText("Some optional attributes are not set"));
 
   const cases = [
     [{ category: "curtain-rods" }, "steel-telescopic-curtain-rod"],
@@ -1572,7 +1574,7 @@ async function verifyWishlistCatalogAndDetailMutations(
   detailProduct
 ) {
   await page.goto(`${storefrontUrl}/`);
-  await visible(page.getByRole("heading", { name: "Home goods" }));
+  await visible(page.locator("#collection-title"));
   await wishlistButton(page, catalogProduct.id).click();
   await waitForWishlistButtonState(page, catalogProduct.id, "saved");
 
@@ -2459,7 +2461,7 @@ async function readStoreCart(cartId, publishableKey) {
 async function browserMatchesCatalog(page, catalog) {
   await visible(
     page.getByText(
-      `${catalog.pagination.total} products from backend catalog`,
+      `${catalog.pagination.total} ${catalog.pagination.total === 1 ? "item" : "items"}`,
       { exact: true }
     )
   );

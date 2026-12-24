@@ -76,8 +76,7 @@ export function ProductDetailSelector({ product }: { product: ProductDetail }) {
     <section className="variantSelector" aria-labelledby="variant-selector-title">
       <div className="variantSelectorHeader">
         <div>
-          <p className="sectionLabel">Choose a variant</p>
-          <h2 id="variant-selector-title">Options and availability</h2>
+          <h2 id="variant-selector-title">Make it yours</h2>
         </div>
         <p className="selectedPrice">
           {selectedPrice
@@ -137,8 +136,7 @@ export function ProductDetailSelector({ product }: { product: ProductDetail }) {
         >
           <strong>Added to cart</strong>
           <p>
-            {cartAction.variantSku}, quantity {cartAction.quantity}, was
-            confirmed by the backend cart.
+            Your selection is in the cart. You can adjust the quantity there.
           </p>
           <a className="productDetailLink" href="/cart">
             View cart

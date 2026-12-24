@@ -5,6 +5,7 @@ const suites = {
   "auth-state": path.join(__dirname, "auth-state.test.cjs"),
   "auth-ui": path.join(__dirname, "auth-ui.test.cjs"),
   catalog: path.join(__dirname, "catalog-ui.test.cjs"),
+  "catalog-suggestions": path.join(__dirname, "catalog-suggestions.test.cjs"),
   "cart-client": path.join(__dirname, "cart-client.test.cjs"),
   "cart-merge": path.join(__dirname, "cart-merge.test.cjs"),
   "cart-state": path.join(__dirname, "cart-state.test.cjs"),

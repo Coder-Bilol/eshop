@@ -135,10 +135,9 @@ export function CheckoutForm({ client }: CheckoutFormProps) {
     <section className="catalogMain" data-checkout-form="ft-006" data-checkout-state={state.status}>
       <header className="catalogHeader">
         <div>
-          <p className="eyebrow">Delivery and payment</p>
-          <h2>Checkout details</h2>
+          <h2>Delivery and payment</h2>
         </div>
-        <p>Details are validated before the next checkout step.</p>
+        <p>Review your details before placing your order.</p>
       </header>
 
       <CheckoutStateMessage
@@ -211,7 +210,7 @@ export function CheckoutForm({ client }: CheckoutFormProps) {
         <fieldset className="catalogFilters" disabled={busy}>
           <legend>Delivery method</legend>
           <p data-tariff-source="backend">
-            Delivery tariffs are confirmed by the backend for the selected method.
+            The final delivery charge will be confirmed after you choose a method.
           </p>
           <div className="optionValues">
             {DELIVERY_METHOD_IDS.map((method) => {
@@ -229,7 +228,7 @@ export function CheckoutForm({ client }: CheckoutFormProps) {
                   <strong data-tariff-source="backend">
                     {tariff
                       ? formatCatalogMoney(tariff.amount, tariff.currency_code)
-                      : "Tariff confirmed when validated"}
+                      : "Calculated at review"}
                   </strong>
                 </label>
               );
@@ -330,9 +329,9 @@ function CheckoutStateMessage({
   if (state.status === "checkout_validated" && state.handoff) {
     return (
       <section className="selectionState selectionState-valid" role="status" data-checkout-handoff="validated">
-        <strong>Checkout details validated</strong>
+        <strong>Ready to place your order</strong>
         <p>
-          The details are ready for the pending-order handoff. No order or payment
+          Please review your details, then continue. No order or payment
           has been created until you continue.
         </p>
         <button

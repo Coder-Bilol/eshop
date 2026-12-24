@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { formatCurrencyAmount } from "../lib/catalog";
 import { readCartReference, type StoreCart, type StoreCartLineItem } from "../lib/cart";
 import { type GuestCartState } from "../lib/cart-state";
+import { CartNext } from "./cart-next";
 import { useCart } from "./cart-provider";
 
 type CartLineFormElements = HTMLFormControlsCollection & {
@@ -68,8 +69,7 @@ export function CartView() {
     <main className="catalogShell" data-cart-view-state={state.status}>
       <header className="catalogHeader">
         <div>
-          <p className="eyebrow">Guest cart</p>
-          <h1>Cart</h1>
+          <h1>Your cart</h1>
         </div>
         <a className="productDetailLink" href="/">
           Continue shopping
@@ -85,22 +85,8 @@ export function CartView() {
       />
 
       {cart ? (
-        <section aria-label="Cart contents">
-          <div className="selectedState">
-            <div>
-              <h2>Backend cart</h2>
-              <p data-cart-id={cart.id}>{cart.id}</p>
-            </div>
-            <p data-cart-total-source="backend">{formatCartTotal(cart)}</p>
-            <button
-              className="addToCartButton"
-              type="button"
-              disabled={busy}
-              onClick={() => void restoreCart()}
-            >
-              Refresh cart
-            </button>
-          </div>
+        <section className="cartInteriorGrid" aria-label="Cart contents">
+
 
           {items.length > 0 ? (
             <div className="productGrid" data-cart-items-source="backend">
@@ -112,13 +98,13 @@ export function CartView() {
                   data-cart-line-variant-id={item.variant_id}
                 >
                   <div className="productVisual" aria-hidden="true">
-                    <span>{item.variant_id}</span>
+                    {readString(item, "thumbnail") ? <img src={readString(item, "thumbnail")!} alt="" /> : <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 23 32 12l20 11v24L32 58 12 47zM12 23l20 11 20-11M32 34v24M22 18l20 11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>}
                   </div>
                   <div className="productBody">
                     <p className="productCategory">{cartLineVariant(item)}</p>
                     <h2>{cartLineTitle(item)}</h2>
                     <p>Quantity from backend: {item.quantity}</p>
-                    <p>{cartLineMoney(item, cart.currency_code)}</p>
+                    <p>{cartLineMoney(item, cart.currency_code).replace(" from backend", "")}</p>
                     <form
                       className="cartAction"
                       data-cart-update-mode="absolute"
@@ -154,9 +140,25 @@ export function CartView() {
           ) : (
             <section className="catalogState" role="status" data-cart-empty-source="backend">
               <h2>Cart is empty</h2>
-              <p>The backend cart has no line items.</p>
+              <p>Explore the collection and add something for your home.</p>
             </section>
           )}
+          <aside className="cartSummary" aria-label="Order summary">
+            <div>
+              <h2>Order summary</h2>
+              <p data-cart-id={cart.id}>{items.reduce((count, item) => count + item.quantity, 0)} items</p>
+            </div>
+            <p data-cart-total-source="backend">{formatCartTotal(cart)}</p>
+            <CartNext enabled={items.length > 0 && !busy} />
+            <button
+              className="cartRefresh"
+              type="button"
+              disabled={busy}
+              onClick={() => void restoreCart()}
+            >
+              Refresh cart
+            </button>
+          </aside>
         </section>
       ) : null}
     </main>
@@ -180,7 +182,7 @@ function CartStateMessage({
     return (
       <section className="catalogState" role="status" data-cart-loading="true">
         <h2>Loading cart</h2>
-        <p>Cart contents are being read from the backend.</p>
+        <p>Finding your saved items.</p>
       </section>
     );
   }
@@ -193,7 +195,7 @@ function CartStateMessage({
         data-cart-stale-reference="cleared"
       >
         <h2>Saved cart expired</h2>
-        <p>The local cart reference was stale and has been cleared.</p>
+        <p>Your previous cart is no longer available. You can start a fresh one.</p>
         <button className="addToCartButton" type="button" onClick={() => void onRetry()}>
           Retry
         </button>
@@ -205,7 +207,8 @@ function CartStateMessage({
     return (
       <section className="catalogState" role="status" data-cart-empty="true">
         <h2>Cart is empty</h2>
-        <p>Add a valid product variant to create a backend cart.</p>
+        <p>Explore the collection and add something for your home.</p>
+        <a className="addToCartButton" href="/">Explore the catalog</a>
       </section>
     );
   }
@@ -223,7 +226,7 @@ function CartStateMessage({
     return (
       <section className="catalogState" role="status" data-cart-conflict="stock">
         <h2>Cart could not be updated</h2>
-        <p>Backend validation rejected this cart change. Adjust quantity and retry.</p>
+        <p>The requested quantity may not be available. Adjust it and try again.</p>
       </section>
     );
   }

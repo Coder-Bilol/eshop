@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { productDrawing } from "../lib/atelier-art";
 import { formatCatalogMoney } from "../lib/catalog";
 import { WishlistLoginLink, WishlistToggle } from "./wishlist-toggle";
 import { useAuth } from "./auth-provider";
@@ -112,6 +113,8 @@ export function WishlistView() {
                     src={product.thumbnail}
                     alt={product.title}
                   />
+                ) : productDrawing(product.handle) ? (
+                  <img className="wishlistThumbnail" src={productDrawing(product.handle)!} alt={product.title + " illustration"} loading="lazy" />
                 ) : (
                   <div className="wishlistThumbnailFallback" aria-hidden="true">
                     {product.category.name}
@@ -154,7 +157,7 @@ function WishlistHeader() {
     <header className="wishlistHeader">
       <div>
         <p className="eyebrow">Eshop favorites</p>
-        <p className="wishlistHeaderNote">Product-level saves, kept in your account.</p>
+        <p className="wishlistHeaderNote">Keep your favourite finds in one place.</p>
       </div>
       <a className="productDetailLink" href="/">
         Back to catalog
@@ -170,7 +173,7 @@ function WishlistLoading() {
       <section className="wishlistState" role="status" aria-busy="true">
         <p className="sectionLabel">Your favorites</p>
         <h1>Loading wishlist</h1>
-        <p>Checking your customer session and saved products.</p>
+        <p>Finding your saved products.</p>
       </section>
     </main>
   );

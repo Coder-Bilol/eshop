@@ -12,7 +12,8 @@ import {
   selectedCatalogFilters,
 } from "../lib/catalog";
 import { WishlistToggle } from "../components/wishlist-toggle";
-import { ProductUniverse } from "../components/product-universe";
+import { RoomPlate } from "../components/room-plate";
+import { productDrawing } from "../lib/atelier-art";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ type HomePageProps = {
   searchParams?: Promise<CatalogSearchParams>;
 };
 
-export default async function HomePage({ searchParams }: HomePageProps = {}) {
+export default async function HomePage({ searchParams }: HomePageProps) {
   const resolvedSearchParams = (await searchParams) || {};
   let catalog: CatalogResponse | null = null;
   let errorMessage: string | null = null;
@@ -32,105 +33,19 @@ export default async function HomePage({ searchParams }: HomePageProps = {}) {
       error instanceof Error ? error.message : "Catalog data is unavailable.";
   }
 
-  return (
-    <main className="catalogShell">
-      <section className="catalogHero" aria-labelledby="catalog-hero-title">
-        <div className="catalogHeroCopy">
-          <p className="eyebrow">A considered home collection</p>
-          <h2 id="catalog-hero-title">Objects that make everyday living feel lighter.</h2>
-          <p>
-            Explore useful pieces, honest materials, and small details that bring
-            more calm to the rooms you use every day.
-          </p>
-          <a className="heroAction" href="#catalog-browser">
-            Explore the catalog
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <div
-          className="catalogHeroVisual"
-          role="img"
-          aria-label="Animated home goods universe"
-        >
-          <ProductUniverse />
-          <div className="heroVisualCaption" aria-hidden="true">
-            <span>HOME</span>
-            <strong>ESSENTIALS</strong>
-          </div>
-        </div>
-      </section>
-
-      <header className="catalogHeader">
-        <div>
-          <p className="eyebrow">Eshop catalog</p>
-          <h1>Home goods</h1>
-        </div>
-        <a className="productDetailLink" href="/wishlist">
-          Wishlist
-        </a>
-        {catalog ? (
-          <p className="catalogCount">
-            {catalog.pagination.total} products from backend catalog
-          </p>
-        ) : null}
-      </header>
-
-      {errorMessage ? (
-        <section className="catalogState" role="status">
-          <h2>Catalog is not available</h2>
-          <p>{errorMessage}</p>
-        </section>
-      ) : null}
-
-      {catalog ? (
-        <>
-          <section id="catalog-browser" className="catalogLayout" aria-label="Catalog browser">
-            <aside className="catalogNav" aria-label="Categories">
-              <h2>Categories</h2>
-              <nav className="categoryList">
-                <a
-                  className={
-                    catalog.filters.selected.category ? "categoryLink" : "categoryLink active"
-                  }
-                  href={buildCatalogHref(resolvedSearchParams, {
-                    category: null,
-                    page: "1",
-                  })}
-                >
-                  All home goods
-                </a>
-                {catalog.categories.map((category) => (
-                  <a
-                    key={category.handle}
-                    className={
-                      catalog.filters.selected.category === category.handle
-                        ? "categoryLink active"
-                        : "categoryLink"
-                    }
-                    href={buildCatalogHref(resolvedSearchParams, {
-                      category: category.handle,
-                      page: "1",
-                    })}
-                  >
-                    {category.name}
-                  </a>
-                ))}
-              </nav>
-            </aside>
-
-            <div className="catalogMain">
-              <CatalogFiltersForm
-                catalog={catalog}
-                searchParams={resolvedSearchParams}
-              />
-              <SelectedState catalog={catalog} searchParams={resolvedSearchParams} />
-              <ProductResults catalog={catalog} searchParams={resolvedSearchParams} />
-            </div>
-          </section>
-        </>
-      ) : null}
-    </main>
-  );
+  const exploring=Object.entries(resolvedSearchParams).some(([key,value])=>key!=="limit" && Boolean(value) && !(key==="page" && value==="1"));
+  const chosen=catalog?selectedCatalogFilters(catalog):[];
+  return <main className="catalogShell atelierHome">
+    {!exploring && <section className="roomOpening" aria-labelledby="room-title"><div className="roomIntro"><div className="roomKicker"><i aria-hidden="true"/>The window edit</div><h1 id="room-title">Frame <br/>the light.</h1><p>Rods, rails and fittings for the place you call home.</p><a className="roomAction" href="#catalog-browser">Shop the collection <span aria-hidden="true">↓</span></a></div><RoomPlate/></section>}
+    <section id="catalog-browser" className="collectionBlock" aria-labelledby="collection-title">
+      <header className="collectionHeading"><div><p>{exploring?"Browse the catalog":"The collection"}</p>{exploring?<h1 id="collection-title">{catalog?.filters.selected.q?"Search results":"Home goods"}</h1>:<h2 id="collection-title">Everyday fittings.</h2>}</div>{catalog&&<span className="collectionCount">{catalog.pagination.total} {catalog.pagination.total===1?"item":"items"}</span>}</header>
+      {errorMessage&&<section className="catalogState" role="status"><h2>Catalog is not available</h2><p>We couldn’t load the collection. <a href="/">Try again</a>.</p><details><summary>More information</summary><p>{errorMessage}</p></details></section>}
+      {catalog&&<div className="collectionBrowser" aria-label="Catalog browser"><div className="collectionTools"><nav className="collectionNav" aria-label="Categories"><a aria-current={!catalog.filters.selected.category?"page":undefined} href={buildCatalogHref(resolvedSearchParams,{category:null,page:"1"})+"#catalog-browser"}>All items</a>{catalog.categories.map(category=><a key={category.handle} aria-current={catalog.filters.selected.category===category.handle?"page":undefined} href={buildCatalogHref(resolvedSearchParams,{category:category.handle,page:"1"})+"#catalog-browser"}>{category.name}</a>)}</nav><details className="filterDrawer"><summary>☷ Filters {chosen.length>0&&<span>({chosen.length})</span>}</summary><CatalogFiltersForm catalog={catalog} searchParams={resolvedSearchParams}/></details></div>{chosen.length>0&&<SelectedState catalog={catalog} searchParams={resolvedSearchParams}/>}<ProductResults catalog={catalog} searchParams={resolvedSearchParams}/></div>}
+    </section>
+    {!exploring&&catalog&&catalog.filters.available.material.length>0&&<section className="materialIndex" aria-labelledby="materials-title"><h2 id="materials-title">Shop by material.</h2><nav aria-label="Available materials">{catalog.filters.available.material.map(material=><a key={material} href={buildCatalogHref({}, {material,page:"1"})+"#catalog-browser"}><i aria-hidden="true" data-material={material}/><span>{formatCatalogValue(material)}</span><b aria-hidden="true">↗</b></a>)}</nav></section>}
+    {!exploring&&<section className="fittingNotes" id="fitting-notes" aria-labelledby="notes-title"><div><p className="notesLabel">Before you order</p><h2 id="notes-title">Find your fit.</h2><p>A few measurements help narrow the collection to the right piece.</p></div><div className="fittingQuestions"><details><summary>How do I choose a length?<span aria-hidden="true">+</span></summary><p>Measure the full span you want to cover, not just the glass. Compare it with the fixed length or adjustment range shown on the product page.</p></details><details><summary>Wall or ceiling mounting?<span aria-hidden="true">+</span></summary><p>Choose the surface where the fittings will sit. Use the Mounting filter to see wall rods or ceiling tracks, then check the selected variant.</p></details><details><summary>Do I need an account to browse?<span aria-hidden="true">+</span></summary><p>No. Explore the collection, choose a finish and build your cart as a guest. You'll be asked to sign in before checkout.</p></details></div></section>}
+    <footer className="atelierFoot"><a href="/" aria-label="Eshop home">Eshop<span>.</span></a><p>Objects for the home</p><nav aria-label="Footer"><a href="/#catalog-browser">Collection</a><a href="/wishlist">Wishlist</a><a href="/cart">Cart</a></nav></footer>
+  </main>;
 }
 
 function CatalogFiltersForm({
@@ -143,7 +58,7 @@ function CatalogFiltersForm({
   const selected = catalog.filters.selected;
 
   return (
-    <form className="catalogFilters" method="get" action="/">
+    <form className="catalogFilters" method="get" action="/#catalog-browser">
       {selected.category ? (
         <input type="hidden" name="category" value={selected.category} />
       ) : null}
@@ -160,7 +75,7 @@ function CatalogFiltersForm({
           name="q"
           type="search"
           defaultValue={selected.q || ""}
-          placeholder="Curtain rod, hook, shelf"
+          placeholder="Curtain rod or hook"
         />
       </label>
 
@@ -270,7 +185,7 @@ function SelectedState({
       ) : (
         <p className="muted">No filters selected</p>
       )}
-      <Pagination catalog={catalog} searchParams={searchParams} />
+
     </section>
   );
 }
@@ -299,17 +214,8 @@ function ProductResults({
 
           return (
             <article key={product.handle} className="productCard">
-              <div className="productVisual" aria-hidden="true">
-                <span>{product.category.name}</span>
-              </div>
-              <div className="productBody">
-                <p className="productCategory">{product.category.name}</p>
-                <h2>
-                  <a href={`/products/${encodeURIComponent(product.handle)}`}>
-                    {product.title}
-                  </a>
-                </h2>
-                <p>{product.description}</p>
+              <a href={`/products/${encodeURIComponent(product.handle)}`} className="objectPlate" aria-label={`View ${product.title}`}>{productDrawing(product.handle)?<img src={productDrawing(product.handle)!} alt="" width="430" height="235" loading="lazy"/>:<div className="plateUnavailable">No image available</div>}</a>
+              <div className="productBody"><p className="productCategory">{product.category.name}</p><h3><a href={`/products/${encodeURIComponent(product.handle)}`}>{product.title}</a></h3>
                 <p className="productPrice">
                   {product.price.min === product.price.max
                     ? formatCatalogMoney(
@@ -324,7 +230,7 @@ function ProductResults({
                         product.price.currency_code
                       )}`}
                 </p>
-                <p className="variantCount">
+                <details className="itemSpecs"><summary>Item details</summary><p>{product.description}</p><p className="variantCount">
                   {variantSummary.sku_count}{" "}
                   {variantSummary.sku_count === 1 ? "SKU" : "SKUs"}
                 </p>
@@ -338,6 +244,7 @@ function ProductResults({
                     Some optional attributes are not set
                   </p>
                 ) : null}
+                </details>
                 <a
                   className="productDetailLink"
                   href={`/products/${encodeURIComponent(product.handle)}`}
@@ -375,7 +282,7 @@ function Pagination({
       aria-label="Catalog pagination"
     >
       {catalog.pagination.has_prev ? (
-        <a href={buildCatalogHref(searchParams, { page: String(page - 1) })}>
+        <a href={buildCatalogHref(searchParams, { page: String(page - 1) })+"#catalog-browser"}>
           Previous
         </a>
       ) : (
@@ -387,7 +294,7 @@ function Pagination({
           : `${catalog.products.length} of ${catalog.pagination.total}`}
       </strong>
       {catalog.pagination.has_next ? (
-        <a href={buildCatalogHref(searchParams, { page: String(page + 1) })}>
+        <a href={buildCatalogHref(searchParams, { page: String(page + 1) })+"#catalog-browser"}>
           Next
         </a>
       ) : (

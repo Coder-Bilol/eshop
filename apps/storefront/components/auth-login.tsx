@@ -70,8 +70,7 @@ export function AuthLogin() {
     <main className="catalogShell" data-auth-login-state={failed ? "auth_failed" : state.status}>
       <header className="catalogHeader">
         <div>
-          <p className="eyebrow">Secure checkout</p>
-          <h1>Sign in before checkout</h1>
+          <h1>Welcome back</h1>
         </div>
         <a className="productDetailLink" href="/">
           Back to catalog
@@ -79,8 +78,8 @@ export function AuthLogin() {
       </header>
 
       <section className="catalogState" aria-labelledby="login-options-heading">
-        <h2 id="login-options-heading">Choose a sign-in provider</h2>
-        <p>Google and VK ID use the same secure customer session flow.</p>
+        <h2 id="login-options-heading">Sign in to your account</h2>
+        <p>Keep your cart, save favourites and check your orders. Choose a provider to continue.</p>
         <div className="cartAction">
           <button
             className="addToCartButton"

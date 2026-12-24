@@ -1,3 +1,4 @@
+import { productDrawing } from "../../../lib/atelier-art";
 import { ProductDetailSelector } from "../../../components/product-detail-selector";
 import { WishlistToggle } from "../../../components/wishlist-toggle";
 import {
@@ -29,6 +30,7 @@ export default async function ProductDetailPage({
 
 function ProductDetailView({ product }: { product: ProductDetail }) {
   const media = product.media[0] || null;
+  const illustration = !media ? productDrawing(product.handle) : null;
 
   return (
     <main className="productDetailShell">
@@ -42,10 +44,15 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         <div className="detailMedia">
           {media ? (
             <img src={media} alt={product.title} />
+          ) : illustration ? (
+            <figure className="detailIllustration">
+              <img src={illustration} alt={product.title + " illustration"} />
+              <figcaption>Product illustration</figcaption>
+            </figure>
           ) : (
             <div className="detailMediaFallback" aria-label="Product image unavailable">
               <span>{product.category.name}</span>
-              <strong>{product.title.charAt(0)}</strong>
+              <strong>Image unavailable</strong>
             </div>
           )}
         </div>
@@ -53,7 +60,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
         <div className="detailContent">
           <p className="productCategory">{product.category.name}</p>
           <h1>{product.title}</h1>
-          <p className="detailType">{product.product_type}</p>
+          <p className="detailType">{product.product_type.replaceAll("_", " ")}</p>
           <p className="detailDescription">{product.description}</p>
 
           <WishlistToggle productId={product.id} productTitle={product.title} />

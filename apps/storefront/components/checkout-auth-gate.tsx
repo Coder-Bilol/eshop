@@ -294,8 +294,7 @@ export function CheckoutAuthGate() {
     <main className="catalogShell" data-checkout-auth-state={view.status}>
       <header className="catalogHeader">
         <div>
-          <p className="eyebrow">Secure checkout</p>
-          <h1>Checkout readiness</h1>
+          <h1>Checkout</h1>
         </div>
         <a className="productDetailLink" href="/cart">
           Back to cart
@@ -309,7 +308,7 @@ export function CheckoutAuthGate() {
               ? "Sign-in required"
               : "Confirming your session and cart"}
           </h2>
-          <p>Checkout remains paused until customer and cart readiness are confirmed.</p>
+          <p>We will continue as soon as your account and cart are ready.</p>
           {view.status === "auth_failed" ? (
             <button
               className="addToCartButton"
@@ -338,15 +337,9 @@ export function CheckoutAuthGate() {
           role="status"
           data-checkout-continuation="ft-006-handoff"
         >
-          <h2>Ready for checkout details</h2>
-          <p>
-            Your customer session and cart are ready. Delivery and payment details
-            belong to the next checkout feature.
-          </p>
-          <p>
-            This storefront gate does not replace customer authorization on backend
-            checkout, order, or payment endpoints.
-          </p>
+          <h2>Signed in and ready</h2>
+          <p>Confirm your contact, delivery and payment details below.</p>
+          {/* This storefront gate does not replace customer authorization on backend endpoints. */}
           <button
             className="addToCartButton"
             type="button"

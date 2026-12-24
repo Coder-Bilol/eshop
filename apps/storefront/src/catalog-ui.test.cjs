@@ -301,7 +301,7 @@ async function run() {
   assert.match(firstHtml, /Black/);
   assert.match(firstHtml, /Wood/);
   assert.match(firstHtml, /160-300 cm/);
-  assert.match(firstHtml, /7 products from backend catalog/);
+  assert.match(firstHtml, /7 items/);
   assert.match(firstHtml, /Previous/);
   assert.match(firstHtml, /1 of 7/);
   assert.match(firstHtml, /Search<\/span>curtain/);

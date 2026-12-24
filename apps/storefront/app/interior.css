@@ -1,0 +1,140 @@
+/* A coherent warm, editorial system for the shop's supporting flows. */
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) {
+  --interior-paper:#f8f5ef; --interior-card:#fffcf6; --interior-ink:#25231e;
+  --interior-muted:#645e56; --interior-line:#d7cfc2; --interior-tone:#9b422d;
+  --interior-tone-dark:#713020;
+  color:var(--interior-ink); overflow-wrap:anywhere;
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) h1 {
+  font-size:clamp(2.4rem,5vw,4.2rem); line-height:1; letter-spacing:-.055em; font-weight:550;
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) p {color:var(--interior-muted)}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(.productDetailLink,.detailBackLink,.detailBreadcrumb a,.sectionLabel,.productCategory,.eyebrow) {
+  color:var(--interior-tone); font-size:.88rem; font-weight:600; text-transform:none; letter-spacing:0;
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(.addToCartButton,.wishlistAction,.wishlistToggle) {
+  background:var(--interior-tone); color:#fff; border:1px solid var(--interior-tone);
+  min-height:48px; border-radius:2px; font-size:.95rem; font-weight:600; padding:12px 19px;
+  display:inline-flex; align-items:center; justify-content:center; text-align:center; text-decoration:none;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(.addToCartButton,.wishlistAction,.wishlistToggle):hover:not(:disabled) {
+  background:var(--interior-tone-dark); color:#fff; border-color:var(--interior-tone-dark);
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(.addToCartButton,.wishlistAction,.wishlistToggle):disabled {
+ color:#665e56; background:#e6e0d7; border-color:#e6e0d7; cursor:not-allowed;
+}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(a,button,input,textarea,select):focus-visible {
+ outline:2px solid var(--interior-tone); outline-offset:3px;
+}
+:is(.productDetailShell,.wishlistShell) :is(.wishlistToggle,.wishlistAction) {color:var(--interior-tone-dark); background:transparent; border-color:var(--interior-line)}
+:is(.productDetailShell,.wishlistShell) .wishlistToggle.saved {color:var(--interior-tone-dark); background:#f0dfd4; border-color:var(--interior-tone)}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(.catalogState,.wishlistState) {
+ border:1px solid var(--interior-line); border-radius:2px; background:var(--interior-card); padding:clamp(1.2rem,4vw,2.1rem); max-width:none; margin:0 0 1.25rem; display:grid; align-content:start; gap:.9rem;
+}
+/* Stable product image and actionable buying column. */
+.productDetailShell {width:min(100% - 48px,1240px); padding:2rem 0 4.5rem}
+.productDetailShell .detailBreadcrumb {margin-bottom:1.35rem; min-height:2rem}
+.productDetailShell .productDetailLayout {gap:clamp(1.75rem,5vw,5rem); grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); align-items:start}
+.productDetailShell .detailMedia {position:static; aspect-ratio:1/1; border:0; border-radius:2px; background:#e9e2d6}
+.productDetailShell .detailMedia img {object-fit:contain}
+.productDetailShell .detailIllustration {position:relative; margin:0; height:100%}
+.productDetailShell .detailIllustration figcaption {position:absolute; bottom:.7rem; left:.7rem; background:#fffaf0; padding:.3rem .6rem; font-size:.75rem}
+.productDetailShell .detailMediaFallback {background:#e9e2d6; color:var(--interior-muted)}
+.productDetailShell .detailMediaFallback strong {font-size:1rem; color:var(--interior-muted); font-weight:500}
+.productDetailShell .detailContent {gap:1.15rem; padding:0}
+.productDetailShell .detailType {text-transform:capitalize}
+.productDetailShell .detailDescription {margin:0 0 .25rem; line-height:1.65}
+.productDetailShell .variantSelector {border-top:1px solid var(--interior-line)}
+.productDetailShell .variantSelectorHeader {flex-wrap:wrap; align-items:center}
+.productDetailShell .variantSelectorHeader h2 {font-size:1.35rem; letter-spacing:-.025em}
+:is(.productDetailShell,.wishlistShell,[data-cart-view-state]) :is(.selectedPrice,.productPrice) {color:var(--interior-ink); font-size:1.35rem; font-weight:650}
+.productDetailShell .optionGroup legend {font-weight:500; color:var(--interior-ink)}
+:is(.productDetailShell,[data-checkout-form]) .optionValue {
+ background:var(--interior-card); border-color:var(--interior-line); color:var(--interior-ink); border-radius:2px; min-height:44px; font-weight:500; transition:background-color .16s ease,border-color .16s ease;
+}
+:is(.productDetailShell,[data-checkout-form]) .optionValue:hover {border-color:var(--interior-tone)}
+:is(.productDetailShell,[data-checkout-form]) .optionValue.selected,[data-checkout-form] .optionValue:has(input:checked) {background:#f0dfd4; color:var(--interior-tone-dark); border-color:var(--interior-tone); box-shadow:none}
+.productDetailShell .cartAction {align-items:center}
+.productDetailShell .cartAction .addToCartButton {flex:1; min-height:54px}
+.productDetailShell .selectionState {border-radius:0}
+.productDetailShell :is(.detailLoadingMedia,.detailLoadingHeader,.detailLoadingContent div) {background:#e7ded2; border-radius:2px}
+.productDetailShell .detailLoadingMedia {aspect-ratio:1}
+/* Cart: line-item list and separate total. */
+[data-cart-view-state] .cartInteriorGrid {display:grid; gap:clamp(1.4rem,4vw,3rem); grid-template-columns:minmax(0,1fr) minmax(270px,.42fr); align-items:start}
+[data-cart-view-state] .cartInteriorGrid>.productGrid {grid-template-columns:1fr; gap:0}
+[data-cart-view-state] .productCard {grid-template-columns:minmax(105px,155px) minmax(0,1fr); border:0; border-top:1px solid var(--interior-line); border-radius:0; background:transparent; min-height:0; padding:1.2rem 0; gap:1.2rem}
+[data-cart-view-state] .productCard:last-child {border-bottom:1px solid var(--interior-line)}
+[data-cart-view-state] .productVisual {min-height:110px; height:auto; align-self:start; aspect-ratio:1; background:#ece5da; color:#8d7e6a; display:grid; place-items:center; padding:.6rem}
+[data-cart-view-state] .productVisual svg {width:52%; max-width:62px}
+[data-cart-view-state] .productVisual img {width:100%; height:100%; object-fit:contain}
+[data-cart-view-state] .productBody {padding:.15rem 0; gap:.55rem}
+[data-cart-view-state] .cartAction {flex-wrap:wrap; align-items:end; gap:.7rem}
+[data-cart-view-state] .cartAction .field {width:100px}
+[data-cart-view-state] .cartAction .addToCartButton {min-width:0; width:auto}
+[data-cart-view-state] .productBody button.productDetailLink,.cartRefresh {border:0; padding:.3rem 0; background:transparent; color:var(--interior-tone-dark); font:inherit; text-decoration:underline; cursor:pointer; justify-self:start}
+.cartRefresh:disabled {opacity:.6; cursor:not-allowed}
+[data-cart-view-state] .cartSummary {display:grid; gap:1.2rem; border:1px solid var(--interior-line); background:var(--interior-card); padding:clamp(1.25rem,3vw,2rem)}
+.cartSummary h2 {font-size:1.55rem; margin-bottom:.6rem}
+.cartSummary [data-cart-total-source] {font-size:1.35rem; font-weight:650; color:var(--interior-ink); border-top:1px solid var(--interior-line); padding-top:1rem}
+.cartNext {display:grid; gap:.8rem}
+.cartNext .addToCartButton {width:100%}
+/* Wishlist and transaction pages: use native form controls. */
+.wishlistShell .wishlistHeaderNote {font-weight:400}
+.wishlistShell .wishlistGrid {gap:1.3rem}
+.wishlistShell .wishlistCard {border:0; border-radius:2px; background:transparent}
+.wishlistShell :is(.wishlistThumbnail,.wishlistThumbnailFallback) {aspect-ratio:5/4; object-fit:contain; min-height:0; background:#e9e2d6; color:var(--interior-muted)}
+.wishlistShell .wishlistCardBody {padding:.9rem 0}
+.wishlistShell .wishlistState {max-width:750px}
+.wishlistShell .wishlistState h1 {font-size:clamp(2rem,4.7vw,3.8rem); max-width:15ch}
+:is([data-auth-login-state],[data-auth-completion-state]) {max-width:700px}
+[data-auth-login-state] .catalogHeader {align-items:center}
+[data-auth-login-state] [aria-labelledby="login-options-heading"] {padding:clamp(1.8rem,5vw,4rem); gap:1.2rem}
+[data-auth-login-state] [aria-labelledby="login-options-heading"] h2 {font-size:1.7rem; letter-spacing:-.035em}
+[data-auth-login-state] .cartAction {display:grid; grid-template-columns:1fr 1fr}
+[data-auth-login-state] .cartAction button {min-width:0; color:var(--interior-ink); background:transparent; border-color:var(--interior-line)}
+[data-checkout-auth-state],[data-checkout-form] {width:min(100% - 48px,850px); margin-inline:auto}
+[data-checkout-auth-state] {padding-bottom:0}
+[data-checkout-form] {padding:0 0 4rem}
+[data-checkout-form] .catalogHeader {padding:.6rem 0; gap:1rem}
+[data-checkout-form] .catalogHeader h2 {font-size:clamp(1.6rem,3vw,2.4rem); letter-spacing:-.04em}
+[data-checkout-form] form {display:grid; gap:1.4rem}
+[data-checkout-form] .catalogFilters {grid-template-columns:minmax(0,1fr) minmax(0,1fr); background:var(--interior-card); border:1px solid var(--interior-line); border-radius:2px; padding:1.3rem; gap:1.15rem; min-width:0}
+[data-checkout-form] .catalogFilters legend {color:var(--interior-ink); font-size:1.15rem; font-weight:600; padding-inline:.5rem}
+[data-checkout-form] .catalogFilters>:is(p,.optionValues) {grid-column:1/-1}
+[data-checkout-form] .optionValues {display:grid; grid-template-columns:1fr; gap:.65rem}
+[data-checkout-form] .optionValue {display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; cursor:pointer}
+[data-checkout-form] .optionValue input {accent-color:var(--interior-tone)}
+[data-checkout-form] .optionValue strong {margin-inline-start:auto; font-size:.9rem}
+:is([data-cart-view-state],[data-checkout-form]) .field :is(input,textarea,select) {font:inherit; background:var(--interior-card); border:1px solid var(--interior-line); border-radius:2px; padding:.7rem; color:var(--interior-ink); min-width:0}
+[data-checkout-form] .field textarea {min-height:82px; resize:vertical}
+[data-checkout-form] [data-pending-order-state] {gap:1rem; padding:1.4rem}
+[data-checkout-form] [data-pending-order-state] .addToCartButton {justify-self:start}
+.orderInterior {max-width:850px}
+.orderInterior .orderStatusPanel h2 {font-size:1.8rem; letter-spacing:-.025em}
+:is(.orderInterior,[data-checkout-form]) dl {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.75rem 1rem; margin:.4rem 0; padding:1rem; background:#f1e5d8}
+:is(.orderInterior,[data-checkout-form]) dd {margin:0; text-align:end; font-weight:700}
+.orderInterior .orderStatusPanel button {justify-self:start; padding:.8rem 1.2rem; color:#fff; background:var(--interior-tone); border:0; font:inherit; cursor:pointer}
+.orderInterior .orderStatusPanel a,[data-checkout-form] a {color:var(--interior-tone-dark)}
+@media(max-width:820px) {
+ .productDetailShell {width:min(100% - 32px,580px)}
+ .productDetailShell .productDetailLayout,[data-cart-view-state] .cartInteriorGrid {grid-template-columns:1fr}
+ .productDetailShell .detailMedia {width:100%; max-width:none}
+ [data-auth-login-state] .catalogHeader {align-items:start}
+}
+@media(max-width:520px) {
+ :is([data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.wishlistShell,.orderInterior) {width:calc(100% - 32px)}
+ [data-cart-view-state] .productCard {grid-template-columns:minmax(74px,100px) minmax(0,1fr); gap:.8rem}
+ [data-cart-view-state] .productVisual {min-height:0}
+ [data-cart-view-state] .cartAction {flex-direction:row; align-items:end}
+ [data-cart-view-state] .cartAction .field {width:80px}
+ [data-auth-login-state] .cartAction,[data-checkout-form] .catalogFilters {grid-template-columns:1fr}
+ [data-checkout-form] .optionValue strong {margin-inline-start:0}
+ .productDetailShell .cartAction {align-items:stretch}
+ .productDetailShell .variantSelectorHeader {gap:.5rem}
+ :is(.orderInterior,[data-checkout-form]) dl {grid-template-columns:1fr}
+ :is(.orderInterior,[data-checkout-form]) dd {text-align:start; margin-bottom:.6rem}
+}
+@media(prefers-reduced-motion:reduce) {
+ :is(.productDetailShell,.wishlistShell,[data-cart-view-state],[data-auth-login-state],[data-auth-completion-state],[data-checkout-auth-state],[data-checkout-form],.orderInterior) :is(a,button,.optionValue) {transition:none;animation:none}
+}
