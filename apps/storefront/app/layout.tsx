@@ -2,6 +2,7 @@ import "./globals.css";
 import "./atelier.css";
 import "./interior.css";
 import "./header.css";
+import "./editorial-v2.css";
 import { StoreHeader } from "../components/store-header";
 import type { ReactNode } from "react";
 import { AuthProvider } from "../components/auth-provider";

@@ -1960,3 +1960,5 @@ status: active
 ## [2026-06-16] Initial setup
 - Created Memory Bank skeleton
 - Seeded core docs (product, requirements, testing, task registry)
+
+- 2026-12-25: Local storefront editorial v2, based on Taste Skill Feature direction and five reference sites. Expanded header, eight landing sections and dynamic product/fit navigation; retained server catalog and auth/cart/payment boundaries. See [visual design and fixture QA](../design/atelier-storefront/README.md).

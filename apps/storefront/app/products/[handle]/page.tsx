@@ -61,7 +61,7 @@ function ProductDetailView({ product }: { product: ProductDetail }) {
           <p className="productCategory">{product.category.name}</p>
           <h1>{product.title}</h1>
           <p className="detailType">{product.product_type.replaceAll("_", " ")}</p>
-          <p className="detailDescription">{product.description}</p>
+          <p className="detailDescription">{product.description}</p><a className="detailFitLink" href="/#fitting-notes">Need help choosing a size or mounting? <span aria-hidden="true">↗</span></a>
 
           <WishlistToggle productId={product.id} productTitle={product.title} />
           <ProductDetailSelector product={product} />
